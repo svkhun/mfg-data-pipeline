@@ -1,0 +1,260 @@
+import React, { useMemo } from 'react';
+import { 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  Legend, 
+  ResponsiveContainer 
+} from 'recharts';
+import { 
+  BarChart3, 
+  SlidersHorizontal, 
+  Gauge, 
+  Target 
+} from 'lucide-react';
+import { OeeTrendChart } from '../components/OeeTrendChart';
+import { HourlyOEE } from '../types';
+import { useLanguage } from '../context/LanguageContext';
+
+interface AnalyticsPageProps {
+  oeeData: HourlyOEE[];
+  selectedLine: string;
+}
+
+export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
+  oeeData,
+  selectedLine,
+}) => {
+  const { t, lang } = useLanguage();
+
+  // Compute latest hour metrics for each machine
+  const latestByMachine = useMemo(() => {
+    const map: Record<string, HourlyOEE> = {};
+    const filtered = oeeData.filter(d => selectedLine === 'ALL' || d.line_id === selectedLine);
+    filtered.forEach((row) => {
+      const key = `${row.line_id} ${row.machine_id}`;
+      if (!map[key] || new Date(row.hour_bucket) > new Date(map[key].hour_bucket)) {
+        map[key] = row;
+      }
+    });
+    return Object.values(map);
+  }, [oeeData, selectedLine]);
+
+  const pillarChartData = useMemo(() => {
+    return latestByMachine.map((m) => ({
+      name: `${m.line_id} ${m.machine_id}`,
+      Availability: m.availability_pct,
+      Performance: m.performance_pct,
+      Quality: m.quality_pct,
+      OEE: m.oee_pct,
+      produced: m.total_produced_units,
+      good: m.total_good_units,
+      defects: m.total_defect_units,
+      downtime: m.unplanned_downtime_sec,
+    }));
+  }, [latestByMachine]);
+
+  return (
+    <div className="space-y-6 max-w-[1750px] mx-auto px-4 lg:px-8 py-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
+        <div>
+          <h1 className="text-xl lg:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            <BarChart3 className="w-6 h-6 text-purple-400" />
+            <span>{t.analytics.pageTitle}</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-400 font-mono mt-0.5">
+            {t.analytics.pageSubtitle}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-mono">
+          <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-slate-300 font-medium">
+            {t.analytics.activeScope} <strong className="text-emerald-400">{selectedLine}</strong>
+          </span>
+        </div>
+      </div>
+
+      {/* Main OEE Trend Chart (Line / Bar / Matrix) */}
+      <div className="min-h-[480px]">
+        <OeeTrendChart oeeData={oeeData} selectedLine={selectedLine} />
+      </div>
+
+      {/* OEE 3-Pillars Deep Dive Section */}
+      <div className="glass-panel rounded-2xl p-6 shadow-xl space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center space-x-2.5">
+            <div className="p-2 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400">
+              <SlidersHorizontal className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-white tracking-tight">
+                {t.analytics.pillarSectionTitle}
+              </h2>
+              <p className="text-xs text-slate-400 font-mono">
+                {t.analytics.pillarSectionSubtitle}
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-mono text-slate-300 bg-white/[0.04] px-3 py-1 rounded-full border border-white/10">
+            {t.analytics.pillarFormula}
+          </span>
+        </div>
+
+        {/* Pillars Comparison Bar Chart */}
+        <div className="h-72 w-full">
+          {pillarChartData.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-xs font-mono text-slate-500">
+              {t.analytics.noData}
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={pillarChartData} margin={{ top: 10, right: 10, left: -15, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" strokeOpacity={0.4} vertical={false} />
+                <XAxis 
+                  dataKey="name" 
+                  stroke="#64748b" 
+                  fontSize={11} 
+                  interval={0}
+                />
+                <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} tickFormatter={(v) => `${v}%`} />
+                <Tooltip
+                  content={({ active, payload, label }) => {
+                    if (!active || !payload || !payload.length) return null;
+                    const item = pillarChartData.find(d => d.name === label);
+                    return (
+                      <div className="bg-[#0c121e]/95 border border-white/15 rounded-xl p-3 text-xs font-mono shadow-2xl text-slate-200">
+                        <p className="font-bold text-white border-b border-white/10 pb-1 mb-2">{label}</p>
+                        <div className="space-y-1">
+                          {payload.map((p: any, idx: number) => (
+                            <div key={idx} className="flex justify-between gap-4" style={{ color: p.color }}>
+                              <span>{p.name}:</span>
+                              <span className="font-bold text-white">{Number(p.value).toFixed(1)}%</span>
+                            </div>
+                          ))}
+                        </div>
+                        {item && (
+                          <div className="mt-2 pt-2 border-t border-white/10 text-[11px] text-slate-400 space-y-0.5">
+                            <div>{lang === 'th' ? 'ยอดผลิต' : 'Produced'}: {item.produced} ({lang === 'th' ? 'ดี' : 'Good'}: {item.good}, {lang === 'th' ? 'เสีย' : 'Scrap'}: {item.defects})</div>
+                            <div>{lang === 'th' ? 'เวลาหยุดฉุกเฉิน' : 'Unplanned Downtime'}: {item.downtime}s</div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }}
+                />
+                <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px', fontFamily: 'JetBrains Mono' }} />
+                <Bar dataKey="Availability" name={lang === 'th' ? 'ความพร้อม (A)' : 'Availability'} fill="#38bdf8" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Performance" name={lang === 'th' ? 'ประสิทธิภาพ (P)' : 'Performance'} fill="#c084fc" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Quality" name={lang === 'th' ? 'คุณภาพ (Q)' : 'Quality'} fill="#34d399" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="OEE" name="OEE" fill="#fbbf24" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        {/* Machine Breakdown Metric Cards (Uniform Heights) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 lg:gap-4 pt-2">
+          {pillarChartData.map((m) => (
+            <div key={m.name} className="p-4.5 rounded-xl border border-white/[0.08] bg-black/40 text-xs font-mono flex flex-col justify-between min-h-[175px] card-hover-glow">
+              <div className="flex justify-between items-center pb-2.5 border-b border-white/[0.08]">
+                <span className="font-bold text-white">{m.name}</span>
+                <span className={`font-bold px-2.5 py-0.5 rounded-full text-[10px] ${
+                  m.OEE >= 85 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : m.OEE >= 60 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/40'
+                }`}>
+                  OEE {m.OEE.toFixed(1)}%
+                </span>
+              </div>
+              <div className="space-y-1.5 text-slate-300 my-auto py-1">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">{lang === 'th' ? 'ความพร้อม (A):' : 'Availability:'}</span>
+                  <span className="font-semibold text-sky-400">{m.Availability.toFixed(1)}%</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">{lang === 'th' ? 'ประสิทธิภาพ (P):' : 'Performance:'}</span>
+                  <span className="font-semibold text-purple-400">{m.Performance.toFixed(1)}%</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">{lang === 'th' ? 'คุณภาพ (Q):' : 'Quality:'}</span>
+                  <span className="font-semibold text-emerald-400">{m.Quality.toFixed(1)}%</span>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-white/[0.06] flex justify-between text-[11px] text-slate-500">
+                <span>{lang === 'th' ? 'ชิ้นงานดี' : 'Good'}: {m.good} / {m.produced}</span>
+                <span>{lang === 'th' ? 'หยุดงาน' : 'Downtime'}: {m.downtime}s</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Benchmark Standards & Reference Grid (Balanced 2-Column Split) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 items-stretch">
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between space-y-3">
+          <div className="flex items-center space-x-2 text-white font-bold text-sm">
+            <Target className="w-4 h-4 text-emerald-400" />
+            <span>{t.analytics.benchmarksTitle}</span>
+          </div>
+          <div className="overflow-x-auto text-xs font-mono border border-white/[0.08] rounded-xl bg-black/40">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-white/[0.03] text-slate-400 border-b border-white/[0.08]">
+                  <th className="py-2.5 px-3.5">{t.analytics.colMachineType}</th>
+                  <th className="py-2.5 px-3.5">{t.analytics.colTargetCycle}</th>
+                  <th className="py-2.5 px-3.5">{t.analytics.colHourlyRate}</th>
+                  <th className="py-2.5 px-3.5">{t.analytics.colTolerance}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.04] text-slate-300">
+                <tr>
+                  <td className="py-2.5 px-3.5 font-semibold text-sky-400">
+                    {lang === 'th' ? 'เครื่องกัด CNC_A' : 'CNC Milling Machine A'}
+                  </td>
+                  <td className="py-2.5 px-3.5 font-bold">12.0s</td>
+                  <td className="py-2.5 px-3.5">300 {lang === 'th' ? 'ชิ้น/ชม.' : 'units/hr'}</td>
+                  <td className="py-2.5 px-3.5 text-emerald-400">± 1.5s</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 px-3.5 font-semibold text-pink-400">
+                    {lang === 'th' ? 'เครื่องกลึง CNC_B' : 'CNC Lathe Machine B'}
+                  </td>
+                  <td className="py-2.5 px-3.5 font-bold">15.0s</td>
+                  <td className="py-2.5 px-3.5">240 {lang === 'th' ? 'ชิ้น/ชม.' : 'units/hr'}</td>
+                  <td className="py-2.5 px-3.5 text-emerald-400">± 2.0s</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 px-3.5 font-semibold text-emerald-400">
+                    {lang === 'th' ? 'แขนกลประกอบ ROBOT_ARM' : 'Robotic Assembly Arm'}
+                  </td>
+                  <td className="py-2.5 px-3.5 font-bold">8.0s</td>
+                  <td className="py-2.5 px-3.5">450 {lang === 'th' ? 'ชิ้น/ชม.' : 'units/hr'}</td>
+                  <td className="py-2.5 px-3.5 text-emerald-400">± 1.0s</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between space-y-3">
+          <div className="flex items-center space-x-2 text-white font-bold text-sm">
+            <Gauge className="w-4 h-4 text-purple-400" />
+            <span>{t.analytics.thresholdsTitle}</span>
+          </div>
+          <div className="space-y-2.5 text-xs font-mono">
+            <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 leading-relaxed">
+              <span className="font-bold">{t.analytics.thresholdWorldClass}</span>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-300 leading-relaxed">
+              <span className="font-bold">{t.analytics.thresholdTypical}</span>
+            </div>
+            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 leading-relaxed">
+              <span className="font-bold">{t.analytics.thresholdLow}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -13,9 +13,31 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
 
-  dashboard:
-    build: .
-    container_name: mfg_dashboard
+  backend:
+    build: ./backend
+    container_name: mfg_backend
+    restart: always
+    environment:
+      DB_URI: "postgresql+psycopg2://mfg_user:mfg_password@postgres:5432/manufacturing_db"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+
+  frontend:
+    build: ./frontend
+    container_name: mfg_frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  legacy_dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mfg_legacy_dashboard
     restart: always
     environment:
       DB_URI: "postgresql+psycopg2://mfg_user:mfg_password@postgres:5432/manufacturing_db"
