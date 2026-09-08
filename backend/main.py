@@ -73,6 +73,11 @@ async def telemetry_broadcaster():
 
     while True:
         try:
+            # Check if table was truncated or reset
+            current_max = db.get_max_event_id()
+            if current_max < last_event_id:
+                last_event_id = 0
+
             # Check for new telemetry events since last_event_id
             new_events = db.get_new_telemetry_events(after_id=last_event_id, limit=50)
             if new_events:
@@ -188,6 +193,50 @@ def get_execution_logs(limit: int = Query(10, ge=1, le=50)):
         logger.error(f"Database error in get_execution_logs: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.delete("/api/logs")
+@app.post("/api/logs/reset")
+def reset_execution_logs():
+    try:
+        return db.clear_execution_logs()
+    except Exception as e:
+        logger.error(f"Database error in reset_execution_logs: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/telemetry")
+@app.post("/api/telemetry/reset")
+async def reset_telemetry():
+    try:
+        result = db.clear_telemetry_data()
+        # Broadcast to all connected WebSockets to clear frontend state immediately
+        await manager.broadcast({
+            "type": "TELEMETRY_CLEARED"
+        })
+        try:
+            machines = db.get_latest_machines()
+            kpi = db.get_kpi_summary()
+            await manager.broadcast({
+                "type": "MACHINES_UPDATE",
+                "machines": machines
+            })
+            await manager.broadcast({
+                "type": "KPI_UPDATE",
+                "kpi": kpi
+            })
+        except Exception:
+            pass
+        return result
+    except Exception as e:
+        logger.error(f"Database error in reset_telemetry: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/system/reset-all")
+def reset_all_data():
+    try:
+        return db.clear_all_history()
+    except Exception as e:
+        logger.error(f"Database error in reset_all_data: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/api/etl/trigger", response_model=ETLResponse)
 def trigger_etl():
     try:
@@ -195,6 +244,14 @@ def trigger_etl():
         return result
     except Exception as e:
         logger.error(f"Error executing batch ETL: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/demo/seed-history")
+def seed_demo_history(hours: int = Query(8, ge=2, le=24)):
+    try:
+        return db.seed_historical_telemetry(hours_back=hours)
+    except Exception as e:
+        logger.error(f"Error seeding demo history: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 # ----------------------------------------------------

@@ -9,7 +9,8 @@ import {
   Gauge,
   Zap,
   Clock,
-  Hash
+  Hash,
+  Cpu
 } from 'lucide-react';
 import { MachineHealth } from '../types';
 import { useLanguage } from '../context/LanguageContext';
@@ -21,6 +22,7 @@ interface MachineHealthCardsProps {
   activeUpdateKeys: Set<string>;
   hoveredMachine: string | null;
   onHoverMachine: (machineKey: string | null) => void;
+  columns?: 2 | 3;
 }
 
 const MACHINE_ACCENTS: Record<string, { tag: string; color: string; border: string }> = {
@@ -36,6 +38,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
   activeUpdateKeys,
   hoveredMachine,
   onHoverMachine,
+  columns = 3,
 }) => {
   const { t, lang } = useLanguage();
 
@@ -63,8 +66,8 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
   const getStatusStyles = (category: string, defectCount: number) => {
     if (category === 'Unplanned Downtime') {
       return {
-        cardBorder: 'border-red-500/50 bg-red-950/25 shadow-[0_0_20px_rgba(239,68,68,0.2)]',
-        beacon: 'bg-red-500 shadow-[0_0_12px_#ef4444] animate-ping',
+        cardBorder: 'border-red-500/40 bg-red-950/20 hover:border-red-500/60 shadow-[0_0_20px_rgba(239,68,68,0.15)]',
+        beacon: 'bg-red-500 shadow-[0_0_10px_#ef4444] animate-ping',
         badge: 'bg-red-500/20 text-red-300 border border-red-500/40 font-bold',
         textTitle: 'text-red-400',
         icon: AlertOctagon,
@@ -72,7 +75,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
     }
     if (category === 'Planned Maintenance') {
       return {
-        cardBorder: 'border-amber-500/40 bg-amber-950/20 shadow-[0_0_15px_rgba(245,158,11,0.15)]',
+        cardBorder: 'border-amber-500/40 bg-amber-950/20 hover:border-amber-500/60 shadow-[0_0_15px_rgba(245,158,11,0.12)]',
         beacon: 'bg-amber-400 shadow-[0_0_8px_#f59e0b]',
         badge: 'bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold',
         textTitle: 'text-amber-300',
@@ -81,7 +84,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
     }
     if (category === 'Idle') {
       return {
-        cardBorder: 'border-slate-700 bg-slate-900/40',
+        cardBorder: 'border-slate-800 bg-slate-900/40 hover:border-slate-700',
         beacon: 'bg-slate-400',
         badge: 'bg-slate-800 text-slate-300 border border-slate-700 font-bold',
         textTitle: 'text-slate-300',
@@ -90,7 +93,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
     }
     if (defectCount > 0) {
       return {
-        cardBorder: 'border-amber-500/40 bg-amber-950/20',
+        cardBorder: 'border-amber-500/40 bg-amber-950/20 hover:border-amber-500/60',
         beacon: 'bg-amber-400 animate-ping',
         badge: 'bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold',
         textTitle: 'text-amber-300',
@@ -101,7 +104,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
     return {
       cardBorder: 'border-white/[0.08] bg-[#0c121e]/80 hover:border-emerald-500/40 shadow-sm',
       beacon: 'bg-emerald-400 shadow-[0_0_10px_#10b981]',
-      badge: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+      badge: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold',
       textTitle: 'text-white',
       icon: CheckCircle,
     };
@@ -140,7 +143,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
 
   const getLineSubtitle = (lineId: string) => {
     if (lineId === 'LINE_01') {
-      return lang === 'th' ? 'สายการผลิต 1 • เครื่องกัด & แขนกลประกอบ' : 'Line 1 • Machining & Assembly';
+      return lang === 'th' ? 'สายการผลิต 1 • เครื่องกัด & แขนกลประกอบ' : 'Line 1 • Machining & High-Speed Milling';
     }
     if (lineId === 'LINE_02') {
       return lang === 'th' ? 'สายการผลิต 2 • เครื่องกลึง & ตรวจสอบคุณภาพ' : 'Line 2 • Lathe & Robotic Inspection';
@@ -155,7 +158,6 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
     const isJustUpdated = activeUpdateKeys.has(machineKey);
     const styles = getStatusStyles(m.category, m.defect_units);
     const isDefect = m.defect_units > 0;
-    const StatusIcon = styles.icon;
     const localizedStatusName = getLocalizedStatusName(m.status_code, m.status_name);
 
     const accent = MACHINE_ACCENTS[m.machine_id] || {
@@ -173,7 +175,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
         ? 'text-amber-400 font-semibold'
         : 'text-emerald-400 font-semibold';
 
-    const cycleProgressPct = Math.min(100, Math.max(15, (m.cycle_time_sec / (targetSec * 1.5)) * 100));
+    const cycleProgressPct = Math.min(100, Math.max(10, (m.cycle_time_sec / (targetSec * 1.5)) * 100));
 
     return (
       <div
@@ -181,19 +183,19 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
         onClick={() => onSelectMachine(isSelected ? null : machineKey)}
         onMouseEnter={() => onHoverMachine(machineKey)}
         onMouseLeave={() => onHoverMachine(null)}
-        className={`relative rounded-2xl border p-4 flex flex-col justify-between min-h-[195px] cursor-pointer transition-all duration-200 backdrop-blur-xl ${
+        className={`relative rounded-2xl border p-4 sm:p-5 flex flex-col justify-between min-h-[220px] cursor-pointer transition-all duration-200 backdrop-blur-xl ${
           styles.cardBorder
         } ${
           isJustUpdated 
-            ? 'ring-2 ring-emerald-400 bg-emerald-950/40 scale-[1.02] shadow-[0_0_25px_rgba(16,185,129,0.3)] z-10' 
+            ? 'ring-2 ring-emerald-400 bg-emerald-950/30 scale-[1.01] shadow-[0_0_25px_rgba(16,185,129,0.25)] z-10' 
             : ''
         } ${
           isHovered 
-            ? 'ring-1 ring-sky-400 bg-white/[0.08] shadow-xl z-10' 
+            ? 'ring-1 ring-sky-400/80 bg-white/[0.06] shadow-xl z-10' 
             : ''
         } ${
           isSelected 
-            ? 'ring-2 ring-emerald-500 bg-white/[0.08] shadow-md' 
+            ? 'ring-2 ring-emerald-500/90 bg-emerald-950/25 shadow-lg' 
             : ''
         }`}
       >
@@ -205,65 +207,85 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
           </div>
         )}
 
-        {/* Card Top: Machine Tag, Beacon, Event ID */}
+        {/* Card Header: Machine Identity & High-Fidelity Status Pill */}
         <div>
-          <div className="flex items-center justify-between text-xs font-mono">
-            <div className="flex items-center space-x-1.5">
-              <span className={`px-2 py-0.5 rounded-md border text-xs font-mono font-bold ${accent.tag}`}>
-                {m.machine_id}
-              </span>
-              <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md font-medium ${styles.badge}`}>
-                {getLocalizedCategory(m.category)}
-              </span>
-              <span className={`w-2 h-2 rounded-full ${styles.beacon}`} />
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center space-x-2.5">
+              <div className={`w-8 h-8 rounded-xl border flex items-center justify-center flex-shrink-0 ${accent.tag}`}>
+                <Cpu className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="font-extrabold text-white text-base tracking-tight font-mono">
+                    {m.machine_id}
+                  </span>
+                  <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-white/[0.06] text-slate-400 border border-white/[0.08]">
+                    {m.line_id}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                  {getLocalizedCategory(m.category)}
+                </p>
+              </div>
             </div>
-            <div className="flex items-center space-x-2 text-[11px] font-mono text-slate-400">
-              <span className="flex items-center gap-1">
-                <Hash className="w-3 h-3 text-slate-600" />
-                #{m.event_id}
-              </span>
-              <span className="text-[10px] text-slate-500 flex items-center gap-0.5">
-                <Clock className="w-2.5 h-2.5 text-slate-600" />
-                {formatRelativeTime(m.timestamp)}
-              </span>
+
+            {/* Status Pill with Beacon - No Truncation */}
+            <div className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 ${styles.badge}`}>
+              <span className={`w-2 h-2 rounded-full flex-shrink-0 ${styles.beacon}`} />
+              <span className="whitespace-nowrap">{localizedStatusName}</span>
             </div>
           </div>
 
-          {/* Status Name Pill & Category */}
-          <div className="mt-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 truncate">
-              <StatusIcon className={`w-4 h-4 flex-shrink-0 ${styles.textTitle}`} />
-              <span className={`text-sm font-bold truncate ${styles.textTitle}`} title={localizedStatusName}>
-                {localizedStatusName}
-              </span>
-            </div>
-            {isDefect ? (
-              <span className="inline-flex items-center gap-0.5 text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-red-500/20 text-red-300 border border-red-500/40 flex-shrink-0">
-                <ArrowDownRight className="w-3.5 h-3.5" />
-                -{m.defect_units} {lang === 'th' ? 'เสีย' : 'Scrap'}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-0.5 text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex-shrink-0">
-                <ArrowUpRight className="w-3.5 h-3.5" />
-                +{m.good_units} {lang === 'th' ? 'ดี' : 'Good'}
-              </span>
-            )}
+          {/* Metadata Row: Event ID & Timestamp in clean text */}
+          <div className="mt-2.5 flex items-center justify-between text-xs font-mono text-slate-500">
+            <span className="flex items-center gap-1">
+              <Hash className="w-3 h-3 text-slate-600" />
+              <span>Event #{m.event_id}</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <Clock className="w-3 h-3 text-slate-600" />
+              <span>{formatRelativeTime(m.timestamp)}</span>
+            </span>
           </div>
         </div>
 
-        {/* Card Middle: Cycle Time Bar vs Target */}
-        <div className="mt-3 pt-2 border-t border-white/[0.06] space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span className="flex items-center gap-1 text-slate-400">
-              <Gauge className="w-3.5 h-3.5 text-slate-500" />
-              <span>{t.monitor.cycleLabel}</span>
-              <strong className={cycleColor}>{m.cycle_time_sec.toFixed(1)}s</strong>
+        {/* Output Yield & Cycle Speed Metric Strip */}
+        <div className="my-3 py-2 px-3 rounded-xl bg-white/[0.03] border border-white/[0.06] grid grid-cols-2 gap-2">
+          {/* Output Counter */}
+          <div className="flex flex-col justify-center">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+              Yield Result
             </span>
-            <span className="text-[11px] text-slate-500 font-mono">
-              {t.monitor.targetLabel} {targetSec.toFixed(1)}s
-            </span>
+            <div className="flex items-center gap-1 mt-0.5">
+              {isDefect ? (
+                <span className="text-sm font-extrabold font-mono text-red-400 flex items-center gap-0.5">
+                  <ArrowDownRight className="w-3.5 h-3.5" />
+                  +{m.good_units} / -{m.defect_units} {lang === 'th' ? 'เสีย' : 'Scrap'}
+                </span>
+              ) : (
+                <span className="text-sm font-extrabold font-mono text-emerald-400 flex items-center gap-0.5">
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  +{m.good_units} {lang === 'th' ? 'ชิ้นดี' : 'Good'}
+                </span>
+              )}
+            </div>
           </div>
-          <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
+
+          {/* Cycle Time */}
+          <div className="flex flex-col justify-center text-right">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+              {t.monitor.cycleLabel}
+            </span>
+            <div className="flex items-center justify-end gap-1 mt-0.5 font-mono">
+              <strong className={`text-sm ${cycleColor}`}>{m.cycle_time_sec.toFixed(1)}s</strong>
+              <span className="text-slate-500 text-[11px]">/ {targetSec.toFixed(1)}s</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Cycle Progress Bar */}
+        <div className="space-y-1">
+          <div className="w-full bg-white/[0.08] rounded-full h-1.5 overflow-hidden">
             <div 
               className={`h-full rounded-full transition-all duration-300 ${
                 cycleRatio > 1.3 ? 'bg-red-400' : cycleRatio > 1.05 ? 'bg-amber-400' : 'bg-emerald-400'
@@ -273,12 +295,13 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
           </div>
         </div>
 
-        {/* Card Bottom: Recent 5 Cycles Sparkline */}
-        <div className="mt-2.5 pt-2 border-t border-white/[0.06] flex items-center justify-between">
-          <span className="text-[10px] font-mono text-slate-500">
-            {t.monitor.recent5Cycles}
+        {/* Recent 5 Cycles History Beads */}
+        <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between">
+          <span className="text-[10px] font-mono text-slate-500 flex items-center gap-1">
+            <Gauge className="w-3 h-3 text-slate-600" />
+            <span>{t.monitor.recent5Cycles}</span>
           </span>
-          <div className="flex items-center gap-1.5 bg-black/40 px-2 py-1 rounded-lg border border-white/[0.06]">
+          <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-full border border-white/[0.06]">
             {m.recent_history && m.recent_history.length > 0 ? (
               [...m.recent_history].reverse().map((h, i) => (
                 <div
@@ -286,7 +309,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
                   title={`#${h.event_id}: ${getLocalizedStatusName(h.status_code, h.status_name)} (${h.cycle_time_sec}s)`}
                   className="flex flex-col items-center group relative cursor-help"
                 >
-                  <div className={`w-2 h-2 rounded-full transition-transform group-hover:scale-125 ${getHistoryDotColor(h.category, h.defect_units)}`} />
+                  <div className={`w-2.5 h-2.5 rounded-full transition-transform group-hover:scale-150 ${getHistoryDotColor(h.category, h.defect_units)}`} />
                 </div>
               ))
             ) : (
@@ -299,85 +322,56 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
   };
 
   const lineKeys = Object.keys(lineGroups).sort();
+  const gridColsClass = columns === 2 
+    ? 'grid-cols-1 sm:grid-cols-2' 
+    : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
 
   return (
-    <div className="space-y-4">
-      {/* Fleet Overview Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-        <div className="flex items-center space-x-2.5">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-          </span>
-          <h2 className="text-base lg:text-lg font-bold tracking-tight text-white flex items-center gap-2">
-            {t.monitor.machineHealthTitle}
-          </h2>
-          <span className="text-xs text-slate-500 font-mono">
-            {t.monitor.machineHealthUnits(machines.length)}
-          </span>
-        </div>
+    <div className="space-y-5">
+      {lineKeys.map((lineId) => {
+        const lineMachines = lineGroups[lineId];
+        const hasBreakdown = lineMachines.some(m => m.category === 'Unplanned Downtime');
+        const isLine01 = lineId === 'LINE_01';
 
-        <div className="flex items-center gap-3 text-xs font-mono">
-          <span className="text-slate-500 hidden sm:inline">
-            {t.monitor.machineFilterTip}
-          </span>
-          {selectedMachineFilter && (
-            <button
-              onClick={() => onSelectMachine(null)}
-              className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 flex items-center gap-1.5 font-bold transition-all cursor-pointer"
-            >
-              <span>{t.monitor.filteredChip(selectedMachineFilter)}</span> ✕
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Production Lines (Grouped or Flat) */}
-      <div className="space-y-4">
-        {lineKeys.map((lineId) => {
-          const lineMachines = lineGroups[lineId];
-          const hasBreakdown = lineMachines.some(m => m.category === 'Unplanned Downtime');
-          const isLine01 = lineId === 'LINE_01';
-
-          return (
-            <div key={lineId} className="space-y-2.5">
-              {/* Line Section Title Bar */}
-              <div className="flex items-center justify-between px-2 py-1 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-                <div className="flex items-center space-x-2">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
-                    isLine01 
-                      ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' 
-                      : 'bg-teal-500/15 text-teal-400 border border-teal-500/30'
-                  }`}>
-                    {lineId}
-                  </span>
-                  <span className="text-xs text-slate-300 font-medium">
-                    {getLineSubtitle(lineId)}
-                  </span>
-                </div>
-                <div className="flex items-center space-x-2 text-[11px] font-mono">
-                  {hasBreakdown ? (
-                    <span className="text-red-400 font-semibold flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                      {lang === 'th' ? 'มีเหตุขัดข้อง' : 'Incident Active'}
-                    </span>
-                  ) : (
-                    <span className="text-emerald-400 font-medium flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                      {lang === 'th' ? 'ปกติ 3/3 เครื่อง' : '3/3 Operating'}
-                    </span>
-                  )}
-                </div>
+        return (
+          <div key={lineId} className="space-y-3">
+            {/* Line Section Title Bar */}
+            <div className="flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
+              <div className="flex items-center space-x-2.5">
+                <span className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold ${
+                  isLine01 
+                    ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' 
+                    : 'bg-teal-500/15 text-teal-400 border border-teal-500/30'
+                }`}>
+                  {lineId}
+                </span>
+                <span className="text-xs text-slate-300 font-medium">
+                  {getLineSubtitle(lineId)}
+                </span>
               </div>
-
-              {/* 3 Machines for this Line */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-                {lineMachines.map(renderMachineCard)}
+              <div className="flex items-center space-x-2 text-xs font-mono">
+                {hasBreakdown ? (
+                  <span className="text-red-400 font-semibold flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                    {lang === 'th' ? 'มีเหตุขัดข้อง' : 'Incident Active'}
+                  </span>
+                ) : (
+                  <span className="text-emerald-400 font-medium flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    {lang === 'th' ? 'ปกติ 3/3 เครื่อง' : '3/3 Operating'}
+                  </span>
+                )}
               </div>
             </div>
-          );
-        })}
-      </div>
+
+            {/* Machines Grid for this Line */}
+            <div className={`grid ${gridColsClass} gap-4`}>
+              {lineMachines.map(renderMachineCard)}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 };
+

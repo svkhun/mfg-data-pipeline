@@ -1,5 +1,6 @@
 import os
-from datetime import datetime
+import random
+from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import QueuePool
@@ -291,6 +292,82 @@ def get_logs(limit: int = 10) -> List[Dict[str, Any]]:
             }
             for r in rows
         ]
+
+def clear_execution_logs() -> Dict[str, Any]:
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE TABLE pipeline_execution_logs RESTART IDENTITY;"))
+    return {
+        "status": "SUCCESS",
+        "message": "Pipeline execution logs cleared and sequence reset to #1"
+    }
+
+def clear_telemetry_data() -> Dict[str, Any]:
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE TABLE machine_telemetry RESTART IDENTITY;"))
+    return {
+        "status": "SUCCESS",
+        "message": "Simulated machine telemetry cleared and event_id sequence reset to #1"
+    }
+
+def clear_all_history() -> Dict[str, Any]:
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE TABLE pipeline_execution_logs RESTART IDENTITY;"))
+        conn.execute(text("TRUNCATE TABLE machine_telemetry RESTART IDENTITY;"))
+        conn.execute(text("TRUNCATE TABLE hourly_production_summary RESTART IDENTITY;"))
+    return {
+        "status": "SUCCESS",
+        "message": "All pipeline logs, telemetry events, and OEE summaries have been reset"
+    }
+
+def seed_historical_telemetry(hours_back: int = 8) -> Dict[str, Any]:
+    lines = ["LINE_01", "LINE_02"]
+    machines = ["CNC_A", "CNC_B", "ROBOT_ARM"]
+    now = datetime.now().replace(minute=0, second=0, microsecond=0)
+
+    insert_query = text("""
+        INSERT INTO machine_telemetry (line_id, machine_id, timestamp, cycle_time_sec, good_units, defect_units, status_code)
+        VALUES (:line_id, :machine_id, :ts, :cycle_time_sec, :good_units, :defect_units, :status_code);
+    """)
+
+    total_events = 0
+    with engine.begin() as conn:
+        for h_offset in range(hours_back, -1, -1):
+            bucket_time = now - timedelta(hours=h_offset)
+            for line in lines:
+                for machine in machines:
+                    cycles = random.randint(15, 25)
+                    for _ in range(cycles):
+                        ts = bucket_time + timedelta(minutes=random.randint(1, 58), seconds=random.randint(0, 59))
+                        status = random.choices([1, 2, 3, 4, 5], weights=[85, 4, 5, 3, 3])[0]
+                        if status == 1:
+                            cycle_time = round(random.uniform(8.5, 14.0), 2)
+                            good_units = random.randint(1, 2)
+                            defect_units = 1 if random.random() < 0.04 else 0
+                        else:
+                            cycle_time = round(random.uniform(15.0, 40.0), 2)
+                            good_units = 0
+                            defect_units = 0
+
+                        conn.execute(insert_query, {
+                            "line_id": line,
+                            "machine_id": machine,
+                            "ts": ts,
+                            "cycle_time_sec": cycle_time,
+                            "good_units": good_units,
+                            "defect_units": defect_units,
+                            "status_code": status
+                        })
+                        total_events += 1
+
+    # Immediately trigger ETL job to compute OEE summary across all hours
+    etl_res = trigger_batch_etl_job()
+
+    return {
+        "status": "SUCCESS",
+        "events_generated": total_events,
+        "hours_covered": hours_back + 1,
+        "etl_summary": etl_res
+    }
 
 def trigger_batch_etl_job() -> Dict[str, Any]:
     pipeline_name = "hourly_oee_batch_aggregation"

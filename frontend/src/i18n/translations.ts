@@ -123,6 +123,11 @@ export interface TranslationDictionary {
     noEvents: string;
     showingCount: (current: number, total: number) => string;
     wsSyncedNotice: string;
+    btnClearTelemetry: string;
+    confirmClearTelemetryTitle: string;
+    confirmClearTelemetryDesc: string;
+    btnConfirmClearTelemetry: string;
+    clearTelemetrySuccess: string;
   };
   analytics: {
     pageTitle: string;
@@ -131,13 +136,20 @@ export interface TranslationDictionary {
     chartTitle: string;
     chartSubtitle: string;
     viewLine: string;
+    viewSplit: string;
     viewBar: string;
     viewMatrix: string;
+    viewSplitDesc: string;
     metricOee: string;
     metricAvailability: string;
     metricPerformance: string;
     metricQuality: string;
     isolateFilter: string;
+    isolateSoloMode: string;
+    cardLatest: string;
+    cardAvg: string;
+    cardMin: string;
+    cardMax: string;
     showAllLines: (count: number) => string;
     target85Line: string;
     lineAverage: string;
@@ -183,6 +195,13 @@ export interface TranslationDictionary {
     colErrorDetails: string;
     noLogs: string;
     loadingLogs: string;
+    btnResetLogs: string;
+    confirmResetTitle: string;
+    confirmResetDesc: string;
+    btnConfirmReset: string;
+    btnCancel: string;
+    resetSuccessToast: string;
+    resetErrorToast: string;
     runbookTitle: string;
     runbookSubtitle: string;
   };
@@ -317,6 +336,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       noEvents: 'ไม่พบข้อมูลตามเงื่อนไข',
       showingCount: (current, total) => `แสดง ${current} จาก ${total} รายการ`,
       wsSyncedNotice: 'WebSocket Sub-second Sync',
+      btnClearTelemetry: 'ล้างข้อมูลจำลอง',
+      confirmClearTelemetryTitle: 'ยืนยันการล้างข้อมูลจำลอง Telemetry',
+      confirmClearTelemetryDesc: 'คุณต้องการล้างข้อมูลสัญญาณเซนเซอร์จำลองทั้งหมดในตาราง machine_telemetry ใช่หรือไม่? (หมายเลข ID จะถูกรีเซ็ตกลับเป็น #1 และตารางจะพร้อมรับสัญญาณรอบใหม่)',
+      btnConfirmClearTelemetry: 'ยืนยันล้างข้อมูลจำลอง',
+      clearTelemetrySuccess: 'ล้างข้อมูลจำลอง Telemetry สำเร็จแล้ว (Event ID เริ่มต้นที่ #1)',
     },
     analytics: {
       pageTitle: 'OEE Analytics & Diagnostics',
@@ -324,14 +348,21 @@ export const translations: Record<Language, TranslationDictionary> = {
       activeScope: 'Active Scope:',
       chartTitle: 'Hourly OEE Trend',
       chartSubtitle: 'ประมวลผลจากตาราง Data Mart',
-      viewLine: 'Line',
-      viewBar: 'Bar',
-      viewMatrix: 'Matrix',
+      viewLine: 'เส้นรวม (Line)',
+      viewSplit: 'แยกเครื่อง (Split)',
+      viewBar: 'กราฟแท่ง (Bar)',
+      viewMatrix: 'ตาราง (Matrix)',
+      viewSplitDesc: 'แยกกราฟอิสระรายเครื่องจักร ชัดเจน ไม่ซ้อนทับกัน',
       metricOee: 'OEE (%)',
       metricAvailability: 'Availability (A)',
       metricPerformance: 'Performance (P)',
       metricQuality: 'Quality (Q)',
-      isolateFilter: 'Isolate:',
+      isolateFilter: 'กรองกลุ่ม:',
+      isolateSoloMode: 'เลือกดูเฉพาะเครื่อง:',
+      cardLatest: 'ล่าสุด',
+      cardAvg: 'เฉลี่ย',
+      cardMin: 'ต่ำสุด',
+      cardMax: 'สูงสุด',
       showAllLines: (count) => `แสดงทั้งหมด (${count} ซ่อนอยู่) ↺`,
       target85Line: 'เป้าหมาย 85%',
       lineAverage: 'Line Average',
@@ -377,6 +408,13 @@ export const translations: Record<Language, TranslationDictionary> = {
       colErrorDetails: 'ข้อผิดพลาด',
       noLogs: 'ไม่มีบันทึกประวัติ',
       loadingLogs: 'กำลังโหลด...',
+      btnResetLogs: 'ล้างประวัติ Logs',
+      confirmResetTitle: 'ยืนยันการล้างประวัติบันทึก Logs',
+      confirmResetDesc: 'คุณแน่ใจหรือไม่ว่าต้องการล้างประวัติการทำงานของไปป์ไลน์ทั้งหมดในตาราง pipeline_execution_logs? หมายเลข Log ID จะถูกรีเซ็ตกลับเป็น #1',
+      btnConfirmReset: 'ยืนยันล้างประวัติ',
+      btnCancel: 'ยกเลิก',
+      resetSuccessToast: 'ล้างประวัติบันทึก Logs สำเร็จแล้ว (Log ID รีเซ็ตเริ่มต้นที่ #1)',
+      resetErrorToast: 'ไม่สามารถล้างประวัติได้ กรุณาลองใหม่อีกครั้ง',
       runbookTitle: 'Terminal CLI Runbook',
       runbookSubtitle: 'คำสั่ง PowerShell / Bash สำหรับควบคุมระบบ',
     },
@@ -509,6 +547,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       noEvents: 'No telemetry events matching current filter',
       showingCount: (current, total) => `Showing ${current} of ${total} records`,
       wsSyncedNotice: 'WebSocket Sub-second Sync',
+      btnClearTelemetry: 'Clear Feed',
+      confirmClearTelemetryTitle: 'Confirm Clear Simulated Telemetry',
+      confirmClearTelemetryDesc: 'Are you sure you want to clear all simulated telemetry records from table machine_telemetry? (Event ID will restart from #1)',
+      btnConfirmClearTelemetry: 'Confirm Clear Feed',
+      clearTelemetrySuccess: 'Simulated telemetry cleared successfully (ID reset to #1)',
     },
     analytics: {
       pageTitle: 'OEE Analytics & Diagnostics',
@@ -516,14 +559,21 @@ export const translations: Record<Language, TranslationDictionary> = {
       activeScope: 'Active Scope:',
       chartTitle: 'Hourly OEE Trend',
       chartSubtitle: 'Aggregated from Data Mart',
-      viewLine: 'Line',
+      viewLine: 'Combined Line',
+      viewSplit: 'Split Cards',
       viewBar: 'Bar',
       viewMatrix: 'Matrix',
+      viewSplitDesc: 'Dedicated sub-charts per machine with zero overlapping',
       metricOee: 'OEE (%)',
       metricAvailability: 'Availability (A)',
       metricPerformance: 'Performance (P)',
       metricQuality: 'Quality (Q)',
-      isolateFilter: 'Isolate:',
+      isolateFilter: 'Filter Group:',
+      isolateSoloMode: 'Solo Machine:',
+      cardLatest: 'Latest',
+      cardAvg: 'Avg',
+      cardMin: 'Min',
+      cardMax: 'Max',
       showAllLines: (count) => `Show All (${count} hidden) ↺`,
       target85Line: 'Target 85%',
       lineAverage: 'Line Average',
@@ -569,6 +619,13 @@ export const translations: Record<Language, TranslationDictionary> = {
       colErrorDetails: 'Error Details',
       noLogs: 'No execution logs recorded yet.',
       loadingLogs: 'Loading...',
+      btnResetLogs: 'Clear Logs',
+      confirmResetTitle: 'Confirm Reset Execution Logs',
+      confirmResetDesc: 'Are you sure you want to clear all execution records from database table pipeline_execution_logs? Log ID will restart from #1.',
+      btnConfirmReset: 'Confirm Clear Logs',
+      btnCancel: 'Cancel',
+      resetSuccessToast: 'Execution logs cleared successfully (Log ID reset to #1)',
+      resetErrorToast: 'Failed to reset logs. Please try again.',
       runbookTitle: 'Terminal CLI Runbook',
       runbookSubtitle: 'PowerShell / Bash commands to control edge simulation and monitoring',
     },

@@ -59,6 +59,24 @@ const AppContent: React.FC = () => {
     fetchAllData(line);
   };
 
+  // Clear simulated telemetry feed and reset sequence to #1
+  const handleClearTelemetry = async () => {
+    try {
+      const res = await fetch('/api/telemetry', { method: 'DELETE' });
+      if (res.ok) {
+        setEvents([]);
+        setNewEventIds(new Set());
+        setActiveUpdateKeys(new Set());
+        audioAlert.playAlarm('success');
+        fetchAllData();
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+
   // WebSocket Connection Management
   useEffect(() => {
     fetchAllData();
@@ -126,6 +144,11 @@ const AppContent: React.FC = () => {
               if (payload.kpi && selectedLine === 'ALL') {
                 setKpi(payload.kpi);
               }
+            } else if (payload.type === 'TELEMETRY_CLEARED') {
+              setEvents([]);
+              setNewEventIds(new Set());
+              setActiveUpdateKeys(new Set());
+              fetchAllData();
             }
           } catch (e) {
             console.error("Error parsing WS message:", e);
@@ -202,6 +225,7 @@ const AppContent: React.FC = () => {
                 kpi={kpi}
                 isAlertDismissed={isAlertDismissed}
                 onDismissAlert={() => setIsAlertDismissed(true)}
+                onClearTelemetry={handleClearTelemetry}
               />
             }
           />

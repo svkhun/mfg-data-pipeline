@@ -13,7 +13,8 @@ import {
   BarChart3, 
   SlidersHorizontal, 
   Gauge, 
-  Target 
+  Target,
+  Layers 
 } from 'lucide-react';
 import { OeeTrendChart } from '../components/OeeTrendChart';
 import { HourlyOEE } from '../types';
@@ -58,7 +59,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   }, [latestByMachine]);
 
   return (
-    <div className="space-y-6 max-w-[1750px] mx-auto px-4 lg:px-8 py-6">
+    <div className="space-y-6 max-w-[1750px] mx-auto px-4 lg:px-8 py-6 pb-14">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
         <div>
@@ -155,43 +156,103 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           )}
         </div>
 
-        {/* Machine Breakdown Metric Cards (Uniform Heights) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 lg:gap-4 pt-2">
-          {pillarChartData.map((m) => (
-            <div key={m.name} className="p-4.5 rounded-xl border border-white/[0.08] bg-black/40 text-xs font-mono flex flex-col justify-between min-h-[175px] card-hover-glow">
-              <div className="flex justify-between items-center pb-2.5 border-b border-white/[0.08]">
-                <span className="font-bold text-white">{m.name}</span>
-                <span className={`font-bold px-2.5 py-0.5 rounded-full text-[10px] ${
-                  m.OEE >= 85 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : m.OEE >= 60 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/40'
-                }`}>
-                  OEE {m.OEE.toFixed(1)}%
-                </span>
-              </div>
-              <div className="space-y-1.5 text-slate-300 my-auto py-1">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">{lang === 'th' ? 'ความพร้อม (A):' : 'Availability:'}</span>
-                  <span className="font-semibold text-sky-400">{m.Availability.toFixed(1)}%</span>
+        {/* Machine Breakdown Metric Cards (Scorecards with Mini Progress Bars) */}
+        <div className="border-t border-white/[0.08] pt-4.5 mt-2">
+          <div className="flex items-center justify-between mb-3.5">
+            <span className="text-xs font-bold text-slate-300 font-mono flex items-center gap-2">
+              <Layers className="w-3.5 h-3.5 text-blue-400" />
+              <span>{lang === 'th' ? 'คะแนนแจกแจงรายเครื่องจักร (Machine Pillar Scorecards)' : 'Machine Pillar Scorecards'}</span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 lg:gap-4">
+            {pillarChartData.map((m) => {
+              const parts = m.name.split(' ');
+              const lineName = parts.length > 1 ? parts[0] : '';
+              const machineName = parts.length > 1 ? parts.slice(1).join(' ') : m.name;
+
+              return (
+                <div 
+                  key={m.name} 
+                  className="p-4 rounded-xl border border-white/[0.08] bg-black/40 hover:bg-black/60 hover:border-white/20 text-xs font-mono transition-all shadow-md space-y-3"
+                >
+                  {/* Card Header */}
+                  <div className="flex justify-between items-center pb-2 border-b border-white/[0.08]">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-white tracking-wide">{machineName}</span>
+                      {lineName && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400 border border-white/10 font-mono">
+                          {lineName}
+                        </span>
+                      )}
+                    </div>
+                    <span className={`font-bold px-2 py-0.5 rounded-md text-[10px] ${
+                      m.OEE >= 85 
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-[0_0_8px_rgba(16,185,129,0.15)]' 
+                        : m.OEE >= 60 
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' 
+                          : 'bg-red-500/20 text-red-300 border border-red-500/40'
+                    }`}>
+                      OEE {m.OEE.toFixed(1)}%
+                    </span>
+                  </div>
+
+                  {/* 3 Pillars with Mini Progress Bars */}
+                  <div className="space-y-2.5">
+                    <div>
+                      <div className="flex justify-between text-[11px] mb-1">
+                        <span className="text-slate-400">{lang === 'th' ? 'ความพร้อม (A)' : 'Availability (A)'}</span>
+                        <span className="font-semibold text-sky-400">{m.Availability.toFixed(1)}%</span>
+                      </div>
+                      <div className="w-full bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
+                        <div 
+                          className="h-full rounded-full bg-sky-400 transition-all duration-500" 
+                          style={{ width: `${Math.min(100, Math.max(0, m.Availability))}%` }} 
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-[11px] mb-1">
+                        <span className="text-slate-400">{lang === 'th' ? 'ประสิทธิภาพ (P)' : 'Performance (P)'}</span>
+                        <span className="font-semibold text-purple-400">{m.Performance.toFixed(1)}%</span>
+                      </div>
+                      <div className="w-full bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
+                        <div 
+                          className="h-full rounded-full bg-purple-400 transition-all duration-500" 
+                          style={{ width: `${Math.min(100, Math.max(0, m.Performance))}%` }} 
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-[11px] mb-1">
+                        <span className="text-slate-400">{lang === 'th' ? 'คุณภาพ (Q)' : 'Quality (Q)'}</span>
+                        <span className="font-semibold text-emerald-400">{m.Quality.toFixed(1)}%</span>
+                      </div>
+                      <div className="w-full bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
+                        <div 
+                          className="h-full rounded-full bg-emerald-400 transition-all duration-500" 
+                          style={{ width: `${Math.min(100, Math.max(0, m.Quality))}%` }} 
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card Footer */}
+                  <div className="pt-2 border-t border-white/[0.06] flex justify-between text-[10px] font-mono text-slate-400">
+                    <span>{lang === 'th' ? 'ชิ้นงานดี' : 'Good'}: <strong className="text-slate-200">{m.good}</strong> / {m.produced}</span>
+                    <span>{lang === 'th' ? 'เวลาหยุด' : 'Downtime'}: <strong className={m.downtime > 0 ? 'text-rose-400' : 'text-slate-400'}>{m.downtime}s</strong></span>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">{lang === 'th' ? 'ประสิทธิภาพ (P):' : 'Performance:'}</span>
-                  <span className="font-semibold text-purple-400">{m.Performance.toFixed(1)}%</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">{lang === 'th' ? 'คุณภาพ (Q):' : 'Quality:'}</span>
-                  <span className="font-semibold text-emerald-400">{m.Quality.toFixed(1)}%</span>
-                </div>
-              </div>
-              <div className="pt-2 border-t border-white/[0.06] flex justify-between text-[11px] text-slate-500">
-                <span>{lang === 'th' ? 'ชิ้นงานดี' : 'Good'}: {m.good} / {m.produced}</span>
-                <span>{lang === 'th' ? 'หยุดงาน' : 'Downtime'}: {m.downtime}s</span>
-              </div>
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* Benchmark Standards & Reference Grid (Balanced 2-Column Split) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="glass-panel rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between space-y-3">
           <div className="flex items-center space-x-2 text-white font-bold text-sm">
             <Target className="w-4 h-4 text-emerald-400" />
@@ -201,36 +262,36 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-white/[0.03] text-slate-400 border-b border-white/[0.08]">
-                  <th className="py-2.5 px-3.5">{t.analytics.colMachineType}</th>
-                  <th className="py-2.5 px-3.5">{t.analytics.colTargetCycle}</th>
-                  <th className="py-2.5 px-3.5">{t.analytics.colHourlyRate}</th>
-                  <th className="py-2.5 px-3.5">{t.analytics.colTolerance}</th>
+                  <th className="py-3 px-3.5">{t.analytics.colMachineType}</th>
+                  <th className="py-3 px-3.5">{t.analytics.colTargetCycle}</th>
+                  <th className="py-3 px-3.5">{t.analytics.colHourlyRate}</th>
+                  <th className="py-3 px-3.5">{t.analytics.colTolerance}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.04] text-slate-300">
-                <tr>
-                  <td className="py-2.5 px-3.5 font-semibold text-sky-400">
+                <tr className="hover:bg-white/[0.02] transition-colors">
+                  <td className="py-3 px-3.5 font-semibold text-sky-400">
                     {lang === 'th' ? 'เครื่องกัด CNC_A' : 'CNC Milling Machine A'}
                   </td>
-                  <td className="py-2.5 px-3.5 font-bold">12.0s</td>
-                  <td className="py-2.5 px-3.5">300 {lang === 'th' ? 'ชิ้น/ชม.' : 'units/hr'}</td>
-                  <td className="py-2.5 px-3.5 text-emerald-400">± 1.5s</td>
+                  <td className="py-3 px-3.5 font-bold">12.0s</td>
+                  <td className="py-3 px-3.5">300 {lang === 'th' ? 'ชิ้น/ชม.' : 'units/hr'}</td>
+                  <td className="py-3 px-3.5 text-emerald-400">± 1.5s</td>
                 </tr>
-                <tr>
-                  <td className="py-2.5 px-3.5 font-semibold text-pink-400">
+                <tr className="hover:bg-white/[0.02] transition-colors">
+                  <td className="py-3 px-3.5 font-semibold text-pink-400">
                     {lang === 'th' ? 'เครื่องกลึง CNC_B' : 'CNC Lathe Machine B'}
                   </td>
-                  <td className="py-2.5 px-3.5 font-bold">15.0s</td>
-                  <td className="py-2.5 px-3.5">240 {lang === 'th' ? 'ชิ้น/ชม.' : 'units/hr'}</td>
-                  <td className="py-2.5 px-3.5 text-emerald-400">± 2.0s</td>
+                  <td className="py-3 px-3.5 font-bold">15.0s</td>
+                  <td className="py-3 px-3.5">240 {lang === 'th' ? 'ชิ้น/ชม.' : 'units/hr'}</td>
+                  <td className="py-3 px-3.5 text-emerald-400">± 2.0s</td>
                 </tr>
-                <tr>
-                  <td className="py-2.5 px-3.5 font-semibold text-emerald-400">
+                <tr className="hover:bg-white/[0.02] transition-colors">
+                  <td className="py-3 px-3.5 font-semibold text-emerald-400">
                     {lang === 'th' ? 'แขนกลประกอบ ROBOT_ARM' : 'Robotic Assembly Arm'}
                   </td>
-                  <td className="py-2.5 px-3.5 font-bold">8.0s</td>
-                  <td className="py-2.5 px-3.5">450 {lang === 'th' ? 'ชิ้น/ชม.' : 'units/hr'}</td>
-                  <td className="py-2.5 px-3.5 text-emerald-400">± 1.0s</td>
+                  <td className="py-3 px-3.5 font-bold">8.0s</td>
+                  <td className="py-3 px-3.5">450 {lang === 'th' ? 'ชิ้น/ชม.' : 'units/hr'}</td>
+                  <td className="py-3 px-3.5 text-emerald-400">± 1.0s</td>
                 </tr>
               </tbody>
             </table>
@@ -242,14 +303,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             <Gauge className="w-4 h-4 text-purple-400" />
             <span>{t.analytics.thresholdsTitle}</span>
           </div>
-          <div className="space-y-2.5 text-xs font-mono">
-            <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 leading-relaxed">
+          <div className="space-y-3 text-xs font-mono">
+            <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 leading-relaxed shadow-sm">
               <span className="font-bold">{t.analytics.thresholdWorldClass}</span>
             </div>
-            <div className="p-3 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-300 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-300 leading-relaxed shadow-sm">
               <span className="font-bold">{t.analytics.thresholdTypical}</span>
             </div>
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 leading-relaxed shadow-sm">
               <span className="font-bold">{t.analytics.thresholdLow}</span>
             </div>
           </div>

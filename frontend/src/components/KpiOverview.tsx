@@ -45,28 +45,33 @@ export const KpiOverview: React.FC<KpiOverviewProps> = ({ kpi }) => {
       : kpi.plant_oee_pct >= 60
       ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
       : 'bg-red-500/15 text-red-300 border-red-500/30';
-
   return (
-    <div className="glass-panel rounded-2xl p-3 sm:p-4 border border-white/[0.08] shadow-lg">
-      {/* 5-Column High-Density Industrial Ribbon */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-0 lg:divide-x lg:divide-white/[0.08]">
-        {/* 1. OEE Index */}
-        <div className="flex flex-col justify-between px-2 sm:px-3 lg:px-4">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <span className="uppercase tracking-wider font-semibold text-[11px] truncate">
-              {isFiltered ? `${rawScope} OEE` : t.monitor.kpiOeeTitle}
-            </span>
-            <Gauge className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+      {/* 1. OEE Index Card */}
+      <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-white/[0.08] bg-[#0c121e]/80 hover:border-emerald-500/30 transition-all duration-200 flex flex-col justify-between shadow-sm relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/[0.03] group-hover:bg-emerald-500/[0.08] rounded-full blur-2xl pointer-events-none transition-all" />
+        <div className="flex items-center justify-between text-xs font-mono text-slate-400">
+          <span className="uppercase tracking-wider font-semibold text-[11px] text-slate-400">
+            {isFiltered ? `${rawScope} OEE` : t.monitor.kpiOeeTitle}
+          </span>
+          <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <Gauge className="w-3.5 h-3.5" />
           </div>
-          <div className="my-1 flex items-baseline gap-2">
-            <span className={`text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${oeeColor}`}>
-              {kpi.plant_oee_pct.toFixed(1)}%
-            </span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${oeeBadgeBg}`}>
-              {kpi.plant_oee_pct >= 85 ? 'World Class' : kpi.plant_oee_pct >= 60 ? 'Typical' : 'Low'}
-            </span>
+        </div>
+        <div className="my-2.5 flex items-baseline justify-between gap-2">
+          <span className={`text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${oeeColor}`}>
+            {kpi.plant_oee_pct.toFixed(1)}%
+          </span>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${oeeBadgeBg}`}>
+            {kpi.plant_oee_pct >= 85 ? 'World Class' : kpi.plant_oee_pct >= 60 ? 'Typical' : 'Needs Attn'}
+          </span>
+        </div>
+        <div>
+          <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 mb-1">
+            <span>Target: 85.0%</span>
+            <span>{kpi.plant_oee_pct >= 85 ? '✓ On Target' : 'Benchmark 85%'}</span>
           </div>
-          <div className="w-full bg-white/10 rounded-full h-1 overflow-hidden">
+          <div className="w-full bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
             <div 
               className={`h-full rounded-full transition-all duration-500 ${
                 kpi.plant_oee_pct >= 85 ? 'bg-emerald-400' : kpi.plant_oee_pct >= 60 ? 'bg-amber-400' : 'bg-red-400'
@@ -75,103 +80,131 @@ export const KpiOverview: React.FC<KpiOverviewProps> = ({ kpi }) => {
             />
           </div>
         </div>
+      </div>
 
-        {/* 2. Total Output */}
-        <div className="flex flex-col justify-between px-2 sm:px-3 lg:px-4">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <span className="uppercase tracking-wider font-semibold text-[11px] truncate">
-              {isFiltered ? `${rawScope} Output` : t.monitor.kpiOutputTitle}
-            </span>
-            <Layers className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />
+      {/* 2. Total Output Card */}
+      <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-white/[0.08] bg-[#0c121e]/80 hover:border-sky-500/30 transition-all duration-200 flex flex-col justify-between shadow-sm relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-24 h-24 bg-sky-500/[0.03] group-hover:bg-sky-500/[0.08] rounded-full blur-2xl pointer-events-none transition-all" />
+        <div className="flex items-center justify-between text-xs font-mono text-slate-400">
+          <span className="uppercase tracking-wider font-semibold text-[11px] text-slate-400">
+            {isFiltered ? `${rawScope} Output` : t.monitor.kpiOutputTitle}
+          </span>
+          <div className="w-7 h-7 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
+            <Layers className="w-3.5 h-3.5" />
           </div>
-          <div className="my-1 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight text-white">
-              {kpi.total_produced.toLocaleString()}
-            </span>
-            <span className="text-[11px] font-mono text-emerald-400 font-semibold flex items-center gap-0.5">
-              <CheckCircle2 className="w-3 h-3" />
-              {kpi.total_good.toLocaleString()}
-            </span>
-          </div>
-          <p className="text-[10px] text-slate-500 font-mono truncate">
-            {t.monitor.kpiUnitsProduced}
-          </p>
         </div>
-
-        {/* 3. Scrap Rate */}
-        <div className="flex flex-col justify-between px-2 sm:px-3 lg:px-4">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <span className="uppercase tracking-wider font-semibold text-[11px] truncate">
-              {isFiltered ? `${rawScope} Scrap` : t.monitor.kpiScrapTitle}
-            </span>
-            <TrendingUp className={`w-3.5 h-3.5 ${kpi.defect_rate_pct > 2 ? 'text-red-400' : 'text-slate-500'} flex-shrink-0`} />
-          </div>
-          <div className="my-1 flex items-baseline gap-2">
-            <span className={`text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${
-              kpi.defect_rate_pct > 2 ? 'text-red-400' : 'text-amber-400'
-            }`}>
-              {kpi.defect_rate_pct.toFixed(2)}%
-            </span>
-            <span className="text-[11px] font-mono text-red-300 font-semibold">
-              {kpi.total_defects} {lang === 'th' ? 'ชิ้น' : 'scrap'}
-            </span>
-          </div>
-          <p className="text-[10px] text-slate-500 font-mono truncate">
-            {t.monitor.kpiThresholdScrap}
-          </p>
+        <div className="my-2.5 flex items-baseline justify-between gap-2">
+          <span className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight text-white">
+            {kpi.total_produced.toLocaleString()}
+          </span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+            <CheckCircle2 className="w-2.5 h-2.5" />
+            {kpi.total_good.toLocaleString()}
+          </span>
         </div>
-
-        {/* 4. Lost Downtime */}
-        <div className="flex flex-col justify-between px-2 sm:px-3 lg:px-4">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <span className="uppercase tracking-wider font-semibold text-[11px] truncate">
-              {isFiltered ? `${rawScope} Downtime` : t.monitor.kpiLostTimeTitle}
-            </span>
-            <Clock className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
-          </div>
-          <div className="my-1 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight text-amber-300">
-              {formatSec(kpi.unplanned_downtime_sec)}
-            </span>
-          </div>
-          <p className="text-[10px] text-slate-500 font-mono truncate">
-            {t.monitor.kpiStoppageDuration}
-          </p>
+        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 pt-1 border-t border-white/[0.05]">
+          <span>{t.monitor.kpiUnitsProduced}</span>
+          <span className="text-emerald-400 font-semibold">
+            {kpi.total_produced > 0 ? `${((kpi.total_good / kpi.total_produced) * 100).toFixed(1)}% Good` : '100%'}
+          </span>
         </div>
+      </div>
 
-        {/* 5. Fleet Health */}
-        <div className="flex flex-col justify-between px-2 sm:px-3 lg:px-4">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <div className="flex items-center gap-1.5 truncate">
-              <span className="uppercase tracking-wider font-semibold text-[11px] truncate">
-                {t.monitor.kpiHealthTitle}
-              </span>
-              <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-white/[0.06] text-slate-400 font-mono">
-                {scopeLabel}
-              </span>
-            </div>
-            <AlertOctagon className={`w-3.5 h-3.5 ${kpi.breakdown_machines_count > 0 ? 'text-red-400 animate-bounce' : 'text-emerald-400'} flex-shrink-0`} />
+      {/* 3. Scrap Rate Card */}
+      <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-white/[0.08] bg-[#0c121e]/80 hover:border-red-500/30 transition-all duration-200 flex flex-col justify-between shadow-sm relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/[0.03] group-hover:bg-red-500/[0.08] rounded-full blur-2xl pointer-events-none transition-all" />
+        <div className="flex items-center justify-between text-xs font-mono text-slate-400">
+          <span className="uppercase tracking-wider font-semibold text-[11px] text-slate-400">
+            {isFiltered ? `${rawScope} Scrap` : t.monitor.kpiScrapTitle}
+          </span>
+          <div className="w-7 h-7 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
+            <TrendingUp className="w-3.5 h-3.5" />
           </div>
-          <div className="my-1 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight text-white">
-              {kpi.active_machines_count - kpi.breakdown_machines_count} / {kpi.active_machines_count}
+        </div>
+        <div className="my-2.5 flex items-baseline justify-between gap-2">
+          <span className={`text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${
+            kpi.defect_rate_pct > 2 ? 'text-red-400' : 'text-amber-400'
+          }`}>
+            {kpi.defect_rate_pct.toFixed(2)}%
+          </span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-red-500/10 text-red-300 border border-red-500/30">
+            {kpi.total_defects} {lang === 'th' ? 'ชิ้นเสีย' : 'defects'}
+          </span>
+        </div>
+        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 pt-1 border-t border-white/[0.05]">
+          <span>{t.monitor.kpiThresholdScrap}</span>
+          <span className={kpi.defect_rate_pct <= 2 ? 'text-emerald-400 font-semibold' : 'text-red-400 font-semibold'}>
+            {kpi.defect_rate_pct <= 2 ? '✓ Within Limit' : '⚠ Exceeded'}
+          </span>
+        </div>
+      </div>
+
+      {/* 4. Lost Downtime Card */}
+      <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-white/[0.08] bg-[#0c121e]/80 hover:border-amber-500/30 transition-all duration-200 flex flex-col justify-between shadow-sm relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/[0.03] group-hover:bg-amber-500/[0.08] rounded-full blur-2xl pointer-events-none transition-all" />
+        <div className="flex items-center justify-between text-xs font-mono text-slate-400">
+          <span className="uppercase tracking-wider font-semibold text-[11px] text-slate-400">
+            {isFiltered ? `${rawScope} Downtime` : t.monitor.kpiLostTimeTitle}
+          </span>
+          <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+            <Clock className="w-3.5 h-3.5" />
+          </div>
+        </div>
+        <div className="my-2.5 flex items-baseline justify-between gap-2">
+          <span className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight text-amber-300">
+            {formatSec(kpi.unplanned_downtime_sec)}
+          </span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-amber-500/10 text-amber-300 border border-amber-500/30">
+            Unplanned
+          </span>
+        </div>
+        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 pt-1 border-t border-white/[0.05]">
+          <span>{t.monitor.kpiStoppageDuration}</span>
+          <span className="text-slate-400">Recorded</span>
+        </div>
+      </div>
+
+      {/* 5. Fleet Health Card */}
+      <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-white/[0.08] bg-[#0c121e]/80 hover:border-teal-500/30 transition-all duration-200 flex flex-col justify-between shadow-sm relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-24 h-24 bg-teal-500/[0.03] group-hover:bg-teal-500/[0.08] rounded-full blur-2xl pointer-events-none transition-all" />
+        <div className="flex items-center justify-between text-xs font-mono text-slate-400">
+          <div className="flex items-center gap-1.5 truncate">
+            <span className="uppercase tracking-wider font-semibold text-[11px] text-slate-400 truncate">
+              {t.monitor.kpiHealthTitle}
             </span>
-            <span className="text-[11px] font-mono text-emerald-400 font-semibold flex items-center gap-1">
-              <Radio className="w-2.5 h-2.5 animate-pulse" />
-              {t.monitor.kpiActiveLabel}
+            <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-white/[0.06] text-slate-400 font-mono">
+              {scopeLabel}
             </span>
           </div>
-          <div className="text-[10px] font-mono truncate">
-            {kpi.breakdown_machines_count > 0 ? (
-              <span className="text-red-400 font-semibold animate-pulse">
-                {t.monitor.kpiDownCount(kpi.breakdown_machines_count)}
-              </span>
-            ) : (
-              <span className="text-emerald-400 font-medium">
-                {t.monitor.kpiAllOperating}
-              </span>
-            )}
+          <div className={`w-7 h-7 rounded-lg border flex items-center justify-center ${
+            kpi.breakdown_machines_count > 0 
+              ? 'bg-red-500/10 border-red-500/30 text-red-400' 
+              : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+          }`}>
+            <AlertOctagon className="w-3.5 h-3.5" />
           </div>
+        </div>
+        <div className="my-2.5 flex items-baseline justify-between gap-2">
+          <span className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight text-white">
+            {kpi.active_machines_count - kpi.breakdown_machines_count}
+            <span className="text-slate-500 text-lg font-normal">/{kpi.active_machines_count}</span>
+          </span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+            <Radio className="w-2.5 h-2.5 animate-pulse" />
+            {t.monitor.kpiActiveLabel}
+          </span>
+        </div>
+        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 pt-1 border-t border-white/[0.05]">
+          {kpi.breakdown_machines_count > 0 ? (
+            <span className="text-red-400 font-semibold animate-pulse">
+              {t.monitor.kpiDownCount(kpi.breakdown_machines_count)}
+            </span>
+          ) : (
+            <span className="text-emerald-400 font-medium">
+              {t.monitor.kpiAllOperating}
+            </span>
+          )}
+          <span className="text-slate-400">Shopfloor</span>
         </div>
       </div>
     </div>
