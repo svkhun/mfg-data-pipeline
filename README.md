@@ -1,4 +1,4 @@
-# Industrial IoT & OEE Manufacturing Data Platform
+# Industrial IoT, OEE & Predictive Data Science Manufacturing Platform
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -8,25 +8,25 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4+-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Vite](https://img.shields.io/badge/Vite-5.0+-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Legacy%20Option-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Plotly](https://img.shields.io/badge/Plotly-Analytics-3F4F75?style=flat-square&logo=plotly&logoColor=white)](https://plotly.com/)
-[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0+-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
-[![Pandas](https://img.shields.io/badge/Pandas-2.0+-150458?style=flat-square&logo=pandas&logoColor=white)](https://pandas.pydata.org/)
-[![Architecture](https://img.shields.io/badge/Architecture-Lambda%20%2F%20Hybrid-blue?style=flat-square)](#architecture-overview)
+[![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-Anomaly%20Detection-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![LightGBM](https://img.shields.io/badge/LightGBM-Virtual%20Metrology-339933?style=flat-square)](https://lightgbm.readthedocs.io/)
+[![SHAP](https://img.shields.io/badge/SHAP-Explainable%20AI-FF6F00?style=flat-square)](https://shap.readthedocs.io/)
+[![Architecture](https://img.shields.io/badge/Architecture-Lambda%20%2F%20Hybrid%20%2B%20ML-blue?style=flat-square)](#architecture-overview)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 
-An enterprise-grade, Lambda/Hybrid manufacturing data engineering platform designed for real-time edge telemetry ingestion, automated batch Overall Equipment Effectiveness (OEE) Data Mart aggregation, stateful stream anomaly detection, and containerized operational BI monitoring.
+An enterprise-grade, Lambda/Hybrid manufacturing data engineering and predictive data science platform designed for real-time edge sensor telemetry ingestion, automated batch Overall Equipment Effectiveness (OEE) Data Mart aggregation, unsupervised anomaly detection (Predictive Maintenance), virtual metrology (Predictive Quality), and shopfloor Explainable AI (Root Cause Analysis) tailored for high-precision discrete manufacturing (automotive suspension springs, valve springs, and precision stamping).
 
 ---
 
 ## Table of Contents
 
 - [Architecture Overview](#architecture-overview)
+- [Industrial Data Science Pillars](#industrial-data-science-pillars)
 - [System Components & Pipeline Layers](#system-components--pipeline-layers)
 - [Repository Structure](#repository-structure)
-- [Technology Stack & Engineering Standards](#technology-stack--engineering-standards)
+- [Modern Production Frontend Features](#modern-production-frontend-features)
 - [Database Schema & Data Dictionary](#database-schema--data-dictionary)
-- [OEE Mathematical Model & Metrics Formulation](#oee-mathematical-model--metrics-formulation)
+- [Mathematical & Engineering Foundations](#mathematical--engineering-foundations)
 - [Quick Start & Deployment Guide](#quick-start--deployment-guide)
 - [Operational Runbook](#operational-runbook)
 - [Verification, Observability & SQL Analytics](#verification-observability--sql-analytics)
@@ -36,100 +36,127 @@ An enterprise-grade, Lambda/Hybrid manufacturing data engineering platform desig
 
 ## Architecture Overview
 
-The platform implements a **Hybrid / Lambda Architecture** tailored for high-throughput Industrial IoT (IIoT) discrete manufacturing lines. It decouples high-velocity streaming ingestion from compute-intensive historical aggregations while delivering sub-second anomaly detection and near real-time operational visibility.
+The platform implements a **Lambda / Hybrid Data Architecture** enhanced with a dual **Offline Batch Training & Online Streaming Inference ML Engine**. It decouples high-velocity physical telemetry ingestion from compute-intensive historical aggregations while delivering sub-5ms anomaly scoring and explainable root-cause attribution.
 
 ```
-+-------------------------------------------------------------------------------------------------------+
-|                                         INGESTION LAYER                                               |
-|       simulator.py (Simulates PLC / Edge Telemetry: Status Codes, Cycle Times, Good/Defect Counts)    |
-+---------------------------------------------------+---------------------------------------------------+
-                                                    | (Streaming Event Ingestion)
-                                                    v
-+-------------------------------------------------------------------------------------------------------+
-|                                     STORAGE LAYER (PostgreSQL 15)                                     |
-|                                                                                                       |
-|       [Raw Telemetry Table]                                   [Master Reference Table]                |
-|       machine_telemetry (Partition/Index by TS & Line)        downtime_reasons (Status Categories)    |
-+-------------------+---------------------------------------------------------------+-------------------+
-                    |                                                               |
-     (Real-Time Polling / Watermark)                                 (Scheduled Hourly Batch Window)
-                    |                                                               |
-                    v                                                               v
-+---------------------------------------+                       +---------------------------------------+
-|              SPEED LAYER              |                       |              BATCH LAYER              |
-|   stream_monitor.py                   |                       |   batch_etl.py (Idempotent Upsert)    |
-|   - Physical Data Quality Gate        |                       |   scheduler.py (Periodic Automation)  |
-|   - Critical Breakdown Detection      |                       +-------------------+-------------------+
-|   - Stateful Consecutive Defect Spike |                                           | (Hourly Aggregation)
-|     Tracking (In-Memory Streak >= 2)  |                                           v
-+---------------------------------------+                       +---------------------------------------+
-                    |                                           |               DATA MART               |
-                    |                                           |   hourly_production_summary           |
-                    |                                           |   (A, P, Q, OEE per Line/Machine)     |
-                    |                                           +-------------------+-------------------+
-                    |                                                               |
-                    +-------------------------------+-------------------------------+
-                                                    |
-                                                    v
-+-------------------------------------------------------------------------------------------------------+
-|                                     SERVING & VISUALIZATION LAYER                                     |
-|   1. Production Web Dashboard: frontend/ (React + Vite + Tailwind + Recharts @ Port 3000)             |
-|      - Live Machine Health Cards (Glowing Category Beacons, Target vs Actual Cycle Times)             |
-|      - Real-Time Telemetry Feed (Sub-second Event Push via WebSocket, Row Highlights)                 |
-|      - Historic OEE Trend & Interactive A/P/Q Breakdown Analysis                                      |
-|      - Emergency Shopfloor Alert Siren (Web Audio API) & Manual ETL Trigger Button                    |
-|   2. Production API Service: backend/ (FastAPI + Uvicorn + Async WebSockets @ Port 8000)              |
-|   3. Legacy BI Dashboard: dashboard.py (Containerized Streamlit UI @ Port 8501)                       |
-+-------------------------------------------------------------------------------------------------------+
++-----------------------------------------------------------------------------------------------------------------+
+|                                              INGESTION & SENSING LAYER                                          |
+|  simulator.py (Physics-Informed PLC Edge Simulator: Vib RMS, Kurtosis, Bearing Temp, Press Force, Motor Amps)   |
+|  - Synthetic Tool Wear Degradation Drift & Transient Anomaly Injection                                          |
++-------------------------------------------------------+---------------------------------------------------------+
+                                                        | (Streaming Telemetry Ingestion)
+                                                        v
++-----------------------------------------------------------------------------------------------------------------+
+|                                         STORAGE LAYER (PostgreSQL 15)                                           |
+|                                                                                                                 |
+|   [Raw Telemetry Store]                [ML Predictions Store]                 [Master Reference Table]          |
+|   machine_telemetry                    machine_health_scores                  downtime_reasons                  |
+|   (B-Tree Indexed by TS & Line)        (Health Index, Anomaly Score, RCA)     (Status Codes & Categories)       |
++-------------------+-----------------------------------+-----------------------------------+---------------------+
+                    |                                   |                                   |
+     (Offline Batch Training Data)       (Online Streaming Scoring Loop)     (Scheduled Hourly Batch Window)
+                    |                                   |                                   |
+                    v                                   v                                   v
++---------------------------------------+ +-----------------------------------+ +---------------------------------+
+|          ML TRAINING LAYER            | |            SPEED LAYER            | |           BATCH LAYER           |
+|  ml/train_models.py                   | |  stream_monitor.py                | |  batch_etl.py (Idempotent)      |
+|  - Temporal Cross-Validation          | |  - Physical Data Quality Gates    | |  scheduler.py (Periodic Cron)   |
+|  - Feature Engineering (Rolling/Lags) | |  - In-Memory Feature Buffer       | +-----------------+---------------+
+|  - Isolation Forest (Health Index)    | |  - Online Model Scoring (<5ms)    |                   |
+|  - LightGBM (Virtual Metrology)       | |  - TreeSHAP Root Cause Explainer  |                   v
+|  - Serialized Models (.joblib)        | |  - Consecutive Defect Tracker     | +---------------------------------+
++-------------------+-------------------+ +-----------------+-----------------+ |            DATA MART            |
+                    |                                       |                   | hourly_production_summary       |
+                    +-------------------+-------------------+                   | (A, P, Q, OEE per Line/Machine) |
+                                        |                                       +-----------------+---------------+
+                                        v                                                         |
++-------------------------------------------------------------------------------------------------+---------------+
+|                                                SERVING & VISUALIZATION LAYER                                    |
+|  1. Production Web Application: frontend/ (React 18 + TypeScript + Vite + TailwindCSS @ Port 3000)             |
+|     - Live Shopfloor Fleet Matrix: Health Index Gauges, Defect Probabilities, Physical Telemetry Readouts       |
+|     - Studio View, Balanced Split Rail View (7:5 Grid, Zero Overflow), and Full Explorer Data Table             |
+|     - Real-Time Telemetry Feed with Sub-second WebSocket Push, Flashing Visual Beacons & Audio Alarm Sirens     |
+|     - Interactive OEE Analytics: Combined Line, Solo Multiples Split Cards, Bar Charts, and Matrix Heatmaps     |
+|     - On-Demand Data Mart Management: Clear OEE Data Mart Modal, Clear Raw Feed Modal, and Demo Seeding         |
+|     - 100% Bilingual Support: Seamless Thai (TH) and English (EN) Switching with Zero String Leakage            |
+|     - Modern Executive Typography: Plus Jakarta Sans + IBM Plex Sans Thai with Clean Technical Mono Numerals     |
+|  2. Production API Service: backend/ (FastAPI + Uvicorn + Async WebSocket Broadcaster @ Port 8000)              |
+|  3. Legacy BI Dashboard: dashboard.py (Containerized Streamlit UI @ Port 8501)                                 |
++-----------------------------------------------------------------------------------------------------------------+
 ```
+
+---
+
+## Industrial Data Science Pillars
+
+The platform is designed around three foundational Data Science pillars tailored for precision automotive parts manufacturing (such as NHK Spring / 日本発条 standards):
+
+```
++------------------------------------+------------------------------------+------------------------------------+
+|        PILLAR 1: QUALITY ML        |       PILLAR 2: PdM & ANOMALY      |        PILLAR 3: XAI & RCA         |
+|  Virtual Metrology / Defect Pred   |   Health Index / Tool Wear Est     |    Root Cause / Explainable AI     |
++------------------------------------+------------------------------------+------------------------------------+
+| - LightGBM Classifier              | - Isolation Forest (Unsupervised)  | - TreeSHAP Local Attributions      |
+| - Cost-sensitive FN/FP Weights     | - Time-domain Rolling Statistics   | - Normalized Feature Impacts       |
+| - Pre-inspection Scrap Probability | - Dynamic Health Score (0 - 100%)  | - Operator Shopfloor Action Guides |
++------------------------------------+------------------------------------+------------------------------------+
+```
+
+### Pillar 1: Predictive Quality / Virtual Metrology
+* **The Problem:** In automotive spring and stamping production, destructive load testing and CMM dimensional checks occur after parts leave the machine, creating inspection lag and scrap waste.
+* **The DS Solution:** A **LightGBM Classifier** evaluates inline parameters (`press_force_kn`, `cycle_time_sec`, `bearing_temp_c`, `vibration_rms`, motor current deltas) to compute defect probability immediately upon cycle completion.
+* **Class Imbalance Handling:** Real-world scrap rates are low ($<2\%$). The model applies cost-sensitive weighting (`scale_pos_weight`) to prioritize False Negatives (uncaught defects).
+
+### Pillar 2: Predictive Maintenance (PdM) & Anomaly Detection
+* **The Problem:** Rule-based thresholds only alert when machines experience total breakdowns (Unplanned Downtime).
+* **The DS Solution:** An **Isolation Forest** model evaluates high-dimensional sensor interactions and assigns an **Anomaly Score**. This score maps inversely to a **Machine Health Index (0 - 100%)**:
+  * **$75 - 100\%$:** Normal operating state (Green)
+  * **$50 - 74.9\%$:** Early degradation / tool wear detected (Amber)
+  * **$< 50\%$:** Severe degradation / critical breakdown risk (Red)
+
+### Pillar 3: Explainable AI (XAI) & Root Cause Analysis (RCA)
+* **The Problem:** Machine Learning alerts without explanation are treated as black boxes and ignored by shopfloor operators.
+* **The DS Solution:** Integrated **TreeSHAP (SHapley Additive exPlanations)** computes exact mathematical feature contributions for every scored event. When risk elevates, the platform outputs bilingual engineering root causes (e.g., `Bearing Vibration Spike (RMS)` or `Press Force Drift (kN)`) directly on the UI card.
 
 ---
 
 ## System Components & Pipeline Layers
 
-The platform is structured into five distinct operational layers:
-
 ### 1. Ingestion Layer
 * **Module:** [`simulator.py`](./simulator.py)
-* **Function:** Emulates multi-machine PLC outputs across lines (`LINE_01`, `LINE_02`) and machines (`CNC_A`, `CNC_B`, `ROBOT_ARM`).
-* **Behavior:** Produces discrete cycle events at 2-second intervals. Simulates standard operations (80% probability) and realistic fault conditions (20% probability across tool changes, mechanical jams, sensor faults, and starvation).
+* **Function:** Emulates multi-machine PLC edge outputs across lines (`LINE_01`, `LINE_02`) and machine types (`CNC_A`, `CNC_B`, `ROBOT_ARM`).
+* **Physical Telemetry Channels:**
+  * `vibration_rms` (mm/s²): Bearing and spindle vibration energy.
+  * `vibration_kurtosis`: Impact spikiness indicating bearing micro-cracks.
+  * `bearing_temp_c` (°C): Thermal accumulation in rotating components.
+  * `press_force_kn` (kN): Stamping / forming pressure.
+  * `motor_current_amp` (A): Electric motor load current.
+  * `hydraulic_pressure_bar` (bar): Fluid power pressure.
+* **Degradation Simulation:** Simulates tool wear drift over continuous operation, causing progressive force escalation, vibration rise, and scrap probabilities.
 
 ### 2. Storage Layer
-* **Engine:** PostgreSQL 15 Relational Database running in Docker container (`mfg_postgres`).
-* **DDL Scripts:** [`init_db.sql`](./init_db.sql), [`create_datamart.sql`](./create_datamart.sql), [`create_logs_table.sql`](./create_logs_table.sql).
-* **Storage Roles:**
-  * Raw time-series ingestion storage with B-Tree indexes on timestamp and machine identifiers.
-  * Master status code lookup dimension.
-  * Aggregated dimensional Data Mart table with unique constraint enforcement.
-  * Audit logging store for pipeline operational visibility.
+* **Engine:** PostgreSQL 15 Relational Database running in container `mfg_postgres`.
+* **DDL Scripts:** [`init_db.sql`](./init_db.sql), [`migrations/002_add_sensor_telemetry.sql`](./migrations/002_add_sensor_telemetry.sql).
+* **Storage Entities:** Raw event storage, ML predictive score storage, master downtime dimension, hourly OEE Data Mart, and execution audit logs.
 
-### 3. Speed Layer (Real-Time Anomaly Detection)
+### 3. Speed & ML Inference Layer
 * **Module:** [`stream_monitor.py`](./stream_monitor.py)
-* **Function:** Low-latency event stream processing using incremental watermark polling (`MAX(event_id)`).
+* **Function:** Sub-second stream processing with in-memory feature buffering and real-time ML scoring ($< 5\text{ ms}$ per cycle).
 * **Features:**
-  * **Physical Data Quality Gate (DQG):** Intercepts and flags corrupted signals (cycle time $\le 0$ or `NULL`).
-  * **Critical Breakdown Escalation:** Instantly detects unplanned downtime events (Mechanical Jam, Sensor Fault) and triggers high-severity terminal alerts.
-  * **Stateful Quality Tracking:** In-memory consecutive defect tracking via `collections.defaultdict(int)`. Detects quality degradation spikes ($\ge 2$ consecutive defect events) with automatic reset upon recovery.
+  * **Physical Data Quality Gate (DQG):** Filters negative/corrupted cycle times.
+  * **In-Memory Rolling Buffers:** Maintains a sliding window of recent cycles per machine for feature engineering.
+  * **Real-Time ML Scoring:** Computes Health Index and Defect Risk per event and saves to `machine_health_scores`.
+  * **Automated XAI Dispatcher:** Computes SHAP values whenever risk enters `WARNING` or `CRITICAL` state.
 
-### 4. Batch Layer (Hourly OEE ETL & Scheduling)
-* **Modules:** [`batch_etl.py`](./batch_etl.py), [`populate_datamart.sql`](./populate_datamart.sql), [`scheduler.py`](./scheduler.py)
-* **Function:** Computes dimensional OEE metrics across Availability, Performance, and Quality per hourly bucket.
-* **Features:**
-  * **Idempotent Upsert:** Implements `ON CONFLICT (hour_bucket, line_id, machine_id) DO UPDATE` to guarantee deterministic and idempotent pipeline executions.
-  * **Execution Auditing:** Automatically logs execution metadata (timestamps, duration, row counts, status, error stack traces) into `pipeline_execution_logs`.
-  * **Job Scheduling:** Lightweight automated periodic execution via `schedule` library.
+### 4. Batch Layer (Hourly OEE Aggregation)
+* **Modules:** [`batch_etl.py`](./batch_etl.py), [`scheduler.py`](./scheduler.py)
+* **Function:** Aggregates raw telemetry into hourly Availability, Performance, and Quality metrics.
+* **Features:** Idempotent upserts (`ON CONFLICT DO UPDATE`), execution logging to `pipeline_execution_logs`, and automated cron scheduling.
 
 ### 5. Serving & Visualization Layer
-* **Modules:**
-  * **Production Frontend:** [`frontend/`](./frontend) (React 18, Vite, TypeScript, Tailwind CSS, Recharts)
-  * **Production Backend API:** [`backend/`](./backend) (FastAPI, Uvicorn, WebSockets, Connection Pool)
-  * **Legacy Streamlit Dashboard:** [`dashboard.py`](./dashboard.py)
-  * **CLI Analytics Reporter:** [`run_analysis.py`](./run_analysis.py)
-* **Function:** Enterprise-grade operational monitoring, real-time edge telemetry streaming, and ad-hoc reporting.
-* **Features:**
-  * **Sub-Second Event Push:** Real-time event streaming via WebSockets with animated row highlights and live health beacons.
-  * **Interactive OEE Analytics:** Multi-line historical trends and modal deep-dive for Availability, Performance, Quality (A/P/Q) pillars.
-  * **Active Incident Response:** Web Audio API alarm sirens and immediate batch ETL execution trigger from the UI.
+* **Production React Application:** [`frontend/`](./frontend) (React 18, Vite, TypeScript, TailwindCSS, Recharts).
+* **FastAPI Backend:** [`backend/`](./backend) (REST endpoints, WebSocket broadcast, model retraining trigger).
+* **Legacy Streamlit Dashboard:** [`dashboard.py`](./dashboard.py) (Plotly Express BI dashboard).
 
 ---
 
@@ -137,69 +164,78 @@ The platform is structured into five distinct operational layers:
 
 ```
 .
-|-- backend/                    # Production FastAPI Backend & WebSocket Service
-|   |-- Dockerfile              # Container definition for FastAPI backend
-|   |-- requirements.txt        # Backend Python dependencies (FastAPI, Uvicorn, etc.)
-|   |-- main.py                 # FastAPI app, REST routes & WebSocket broadcaster
-|   |-- database.py             # SQLAlchemy connection pool and query helpers
-|   `-- schemas.py              # Pydantic data schemas
-|-- frontend/                   # Production React + TypeScript + Vite Web Application
-|   |-- Dockerfile              # Multi-stage container build (Node + Nginx)
-|   |-- nginx.conf              # Reverse proxy configuration for UI, API, & WS
-|   |-- package.json            # Node dependencies
-|   |-- src/                    # React components, styles, and audio alerts
-|   `-- tailwind.config.js      # Industrial dark theme configuration
-|-- Dockerfile                  # Container definition for legacy Streamlit dashboard
-|-- docker-compose.yml          # Multi-container orchestration (PostgreSQL, Backend, Frontend)
-|-- requirements.txt            # Python dependencies
-|-- init_db.sql                 # DDL: Master lookup & raw telemetry tables
-|-- create_datamart.sql         # DDL: Hourly OEE summary Data Mart table & indexes
-|-- create_logs_table.sql       # DDL: Pipeline execution audit logs table
-|-- populate_datamart.sql       # SQL: Core OEE CTE transformation & idempotent upsert
-|-- analysis_kpi.sql            # SQL: Ad-hoc KPI queries and downtime analytics
-|-- simulator.py                # Ingestion: PLC edge telemetry event simulator
-|-- stream_monitor.py           # Speed Layer: Stateful real-time stream monitor & DQG
-|-- batch_etl.py                # Batch Layer: Hourly OEE aggregation & audit logging
-|-- scheduler.py                # Batch Layer: Periodic ETL execution scheduler
-|-- dashboard.py                # Serving Layer: Legacy Streamlit BI dashboard
-|-- run_analysis.py             # Serving Layer: Terminal-based Pandas KPI reporter
-`-- README.md                   # Project documentation
+|-- backend/                                  # Production FastAPI Backend Service
+|   |-- Dockerfile                            # Backend container definition
+|   |-- requirements.txt                      # Backend Python dependencies
+|   |-- main.py                               # REST API routes & WebSocket broadcaster
+|   |-- database.py                           # SQLAlchemy connection pool, queries, & reset handlers
+|   `-- schemas.py                            # Pydantic data models (Sensors, ML, OEE, KPI)
+|-- frontend/                                 # Production React + TypeScript + Vite Application
+|   |-- Dockerfile                            # Multi-stage container build (Node 22 + Nginx Alpine)
+|   |-- nginx.conf                            # Nginx reverse proxy configuration
+|   |-- package.json                          # Node dependencies
+|   |-- tailwind.config.js                    # Tailwind theme with Plus Jakarta Sans & IBM Plex Sans Thai
+|   |-- src/
+|   |   |-- components/
+|   |   |   |-- MachineHealthCards.tsx        # Machine status cards with Health Index, Defect Risk, RCA
+|   |   |   |-- OeeTrendChart.tsx             # Interactive OEE charts (Line, Split Cards, Bar, Matrix)
+|   |   |   |-- TelemetryTable.tsx            # Live stream table with responsive split rail & clear modal
+|   |   |   |-- KpiOverview.tsx               # Plant KPI metric summary cards
+|   |   |   `-- Navbar.tsx                    # Header with language toggle (TH/EN) & line filter
+|   |   |-- pages/
+|   |   |   |-- HomePage.tsx                  # Executive hero section, quick stats, & OEE principles
+|   |   |   |-- MonitorPage.tsx               # Live fleet monitoring (Studio, Split Rail 7:5, Table)
+|   |   |   |-- AnalyticsPage.tsx             # OEE diagnostics, pillar breakdown, & Clear OEE modal
+|   |   |   `-- OperationsPage.tsx            # Batch ETL trigger, history seeding, & audit logs
+|   |   |-- i18n/
+|   |   |   `-- translations.ts               # Complete bilingual dictionary (Thai & English)
+|   |   |-- types.ts                          # TypeScript interface definitions
+|   |   `-- index.css                         # Global CSS, dark scrollbars, & font smoothing
+|-- ml/                                       # Industrial Data Science & Machine Learning Package
+|   |-- __init__.py
+|   |-- feature_engineering.py                # Time-series feature extraction (Rolling, Kurtosis, Crest Factor)
+|   |-- model_anomaly.py                      # Unsupervised Isolation Forest & Health Index Formulations
+|   |-- model_quality.py                      # LightGBM Virtual Metrology Classifier
+|   |-- xai_engine.py                         # TreeSHAP Root Cause Attribution Explainer
+|   |-- train_models.py                       # Batch training pipeline with Temporal Cross-Validation
+|   `-- models/                               # Serialized model artifacts (.joblib) & metadata (.json)
+|       |-- anomaly_isolation_forest.joblib
+|       |-- quality_lightgbm.joblib
+|       `-- model_metadata.json
+|-- migrations/                               # Database Schema Migrations
+|   `-- 002_add_sensor_telemetry.sql          # Adds physical sensor columns & machine_health_scores
+|-- simulator.py                              # Physics-informed sensor telemetry & tool wear generator
+|-- stream_monitor.py                         # Real-time stream monitor, ML scoring & XAI dispatcher
+|-- batch_etl.py                              # Batch layer hourly OEE calculation & audit logger
+|-- scheduler.py                              # Periodic batch ETL automation scheduler
+|-- dashboard.py                              # Legacy Streamlit BI dashboard
+|-- init_db.sql                               # PostgreSQL base initialization script
+|-- docker-compose.yml                        # 4-container orchestration definition
+|-- requirements.txt                          # Top-level Python virtualenv dependencies
+`-- README.md                                 # Master technical documentation
 ```
 
 ---
 
-## Technology Stack & Engineering Standards
+## Modern Production Frontend Features
 
-### Core Technologies
+### 1. Complete Bilingual Support (100% Thai / English)
+* Instant dynamic toggle between **ภาษาไทย (TH)** and **English (EN)** without page reloads.
+* All AI root causes, technical alerts, sequence reset warnings, and mathematical explainers are fully localized with zero hardcoded string leakage.
 
-| Technology | Category | Version | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Python** | Runtime | 3.11+ | Core language for ingestion, streaming, ETL, and serving |
-| **PostgreSQL** | Database | 15 (Alpine) | ACID-compliant relational data store and time-series warehouse |
-| **Streamlit** | Visualization | 1.30+ | Containerized web dashboard for operational monitoring |
-| **Plotly Express** | Visualization | 5.18+ | Interactive trend charts and dimensional analytics |
-| **SQLAlchemy** | Database ORM/Core | 2.0+ | Database connectivity, connection pooling, and transactional execution |
-| **Psycopg2-binary** | Database Driver | 2.9+ | PostgreSQL adapter for Python |
-| **Pandas** | Data Processing | 2.0+ | Analytical aggregation and tabular reporting |
-| **Schedule** | Task Scheduling | 1.2+ | In-process periodic task scheduler |
-| **Docker & Compose** | Containerization | Latest | Multi-service isolation, networking, and persistent storage |
+### 2. High-Readability Executive Typography
+* **Sans Typography:** **Plus Jakarta Sans** (clean grotesque English typography) paired with **IBM Plex Sans Thai** (legible Thai typography) for headers, descriptions, badges, and controls.
+* **Mono Typography:** Reserved exclusively for digits, timestamps, event IDs, sensor values, and formulas using **JetBrains Mono**.
 
-### Production Engineering Patterns
+### 3. Shopfloor Live Monitor Modes
+* **Fleet Studio:** 3-column panoramic layout with glowing beacons, cycle speed progress bars, and recent 5-cycle bead sequences.
+* **Balanced Split Rail (7:5 Grid):** Ergonomic dual-pane view with machine cards on the left (7 columns) and sub-second stream feed on the right (5 columns). Fully responsive toolbar with zero button clipping.
+* **Data Table Explorer:** Searchable, limit-filterable raw event stream with CSV export.
 
-1. **Idempotent Data Mart Loading:**
-   Upsert queries use `ON CONFLICT (hour_bucket, line_id, machine_id) DO UPDATE`. This allows re-running pipelines over existing windows without duplicating rows or creating inconsistent states.
-
-2. **Stateful In-Memory Stream Processing:**
-   Consecutive defect tracking utilizes `collections.defaultdict(int)` with compound keys (`{line_id}_{machine_id}`). This delivers sub-millisecond evaluation without incurring write overhead on the relational database.
-
-3. **Physical Data Quality Gates (DQG):**
-   Sensor signals undergo physical boundary validation before downstream processing. Non-positive or `NULL` cycle times ($t \le 0$) are rejected and logged.
-
-4. **Structured Audit Trail & Observability:**
-   Every batch run records operational metadata in `pipeline_execution_logs`. Tracking start times, end times, execution duration, rows processed, and error messages enables fast incident response.
-
-5. **Graceful Signal Handling:**
-   All daemon processes implement signal trapping for `KeyboardInterrupt`, guaranteeing that database connections, active cursors, and transaction pools are released cleanly on termination.
+### 4. Interactive OEE Analytics & Data Mart Management
+* **4 View Modes:** Combined Line Chart, Split Cards (zero-overlap solo inspection), Multi-Bar Comparison, and Heatmap Matrix.
+* **Clear OEE Data Mart Button:** Safe on-demand truncation of `hourly_production_summary` with confirmation modal and immediate WebSocket chart reset.
+* **Empty State Guidance:** Informative empty state cards directing operators to seed history or trigger batch ETL.
 
 ---
 
@@ -217,305 +253,187 @@ The platform is structured into five distinct operational layers:
 +-----------------------------------+          |     machine_id      VARCHAR(20)   |
                                                |     timestamp       TIMESTAMPTZ   |
 +-----------------------------------+          |     cycle_time_sec  NUMERIC(6,2)  |
-|     hourly_production_summary     |          |     good_units      INT           |
+|       machine_health_scores       |          |     good_units      INT           |
 +-----------------------------------+          |     defect_units    INT           |
-| PK  summary_id       SERIAL       |          +-----------------------------------+
-| UK  hour_bucket      TIMESTAMP    |
-| UK  line_id          VARCHAR(50)  |          +-----------------------------------+
-| UK  machine_id       VARCHAR(50)  |          |      pipeline_execution_logs      |
-|     total_cycles     INT          |          +-----------------------------------+
-|     total_good_units INT          |          | PK  log_id          SERIAL        |
-|     total_defect_u   INT          |          |     pipeline_name   VARCHAR(100)  |
-|     operating_time_s NUMERIC(10,2)|          |     start_time      TIMESTAMP     |
-|     unplanned_dt_s   NUMERIC(10,2)|          |     end_time        TIMESTAMP     |
-|     availability_pct NUMERIC(5,2) |          |     status          VARCHAR(20)   |
-|     performance_pct  NUMERIC(5,2) |          |     rows_processed  INT           |
-|     quality_pct      NUMERIC(5,2) |          |     error_message   TEXT          |
-|     oee_pct          NUMERIC(5,2) |          |     created_at      TIMESTAMP     |
+| PK  score_id         BIGSERIAL    |          |     vibration_rms   NUMERIC(8,3)  |
+|     timestamp        TIMESTAMPTZ  |          |     vibration_kurt  NUMERIC(8,3)  |
+|     line_id          VARCHAR(20)  |          |     bearing_temp_c  NUMERIC(6,2)  |
+|     machine_id       VARCHAR(20)  |          |     press_force_kn  NUMERIC(8,2)  |
+| FK  event_id         BIGINT       |          |     motor_curr_amp  NUMERIC(6,2)  |
+|     health_index     NUMERIC(5,2) |          |     hydr_press_bar  NUMERIC(6,2)  |
+|     anomaly_score    NUMERIC(8,4) |          +-----------------------------------+
+|     defect_prob      NUMERIC(6,4) |                            |
+|     risk_level       VARCHAR(20)  |                            v
+|     top_root_cause   VARCHAR(100) |          +-----------------------------------+
+|     root_cause_imp   NUMERIC(8,4) |          |     hourly_production_summary     |
++-----------------------------------+          +-----------------------------------+
+                                               | PK  summary_id      SERIAL        |
++-----------------------------------+          | UK  hour_bucket     TIMESTAMP     |
+|      pipeline_execution_logs      |          | UK  line_id         VARCHAR(50)   |
++-----------------------------------+          | UK  machine_id      VARCHAR(50)   |
+| PK  log_id           SERIAL       |          |     total_cycles    INT           |
+|     pipeline_name    VARCHAR(100) |          |     total_good_u    INT           |
+|     start_time       TIMESTAMP    |          |     total_defect_u  INT           |
+|     end_time         TIMESTAMP    |          |     operating_time  NUMERIC(10,2) |
+|     status           VARCHAR(20)  |          |     availability_pct NUMERIC(5,2) |
+|     rows_processed   INT          |          |     performance_pct  NUMERIC(5,2) |
+|     error_message    TEXT         |          |     quality_pct      NUMERIC(5,2) |
+|     created_at       TIMESTAMP    |          |     oee_pct          NUMERIC(5,2) |
 +-----------------------------------+          +-----------------------------------+
 ```
 
-### Table Specifications
-
-#### 1. `machine_telemetry` (Raw Ingestion Store)
-Stores high-frequency sensor readings received from edge PLCs.
-
-| Column | Type | Constraints | Description |
-| :--- | :--- | :--- | :--- |
-| `event_id` | `BIGSERIAL` | `PRIMARY KEY` | Monotonically increasing unique event identifier |
-| `line_id` | `VARCHAR(20)` | `NOT NULL` | Manufacturing line identifier (e.g. `LINE_01`) |
-| `machine_id` | `VARCHAR(20)` | `NOT NULL` | Machine identifier (e.g. `CNC_A`, `ROBOT_ARM`) |
-| `timestamp` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT CURRENT_TIMESTAMP` | Event timestamp with timezone |
-| `cycle_time_sec` | `NUMERIC(6,2)` | `NOT NULL` | Duration of machine cycle in seconds |
-| `good_units` | `INT` | `DEFAULT 0` | Quantity of conforming units produced |
-| `defect_units` | `INT` | `DEFAULT 0` | Quantity of non-conforming units produced |
-| `status_code` | `INT` | `REFERENCES downtime_reasons(status_code)` | Machine operational status code |
-
-* **Indexes:**
-  * `idx_telemetry_ts` on `(timestamp)` for time-slice scanning.
-  * `idx_telemetry_line` on `(line_id, machine_id)` for line-level filtering.
-
-#### 2. `downtime_reasons` (Master Dimension)
-Maps numeric status codes to operational status names and high-level downtime classifications.
-
-| Status Code | Status Name | Category | Description |
-| :--- | :--- | :--- | :--- |
-| `1` | Running Normal | Production | Standard active manufacturing |
-| `2` | Tool Change | Planned Maintenance | Scheduled setup or tool replacement |
-| `3` | Mechanical Jam | Unplanned Downtime | Mechanical failure or blockage |
-| `4` | Sensor Fault | Unplanned Downtime | Sensor calibration failure or disconnection |
-| `5` | No Material | Idle | Starvation due to upstream inventory absence |
-
-#### 3. `hourly_production_summary` (Aggregated Data Mart)
-Pre-computed analytical metrics aggregated at `(hour_bucket, line_id, machine_id)` resolution.
-
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `summary_id` | `SERIAL PRIMARY KEY` | Unique record identifier |
-| `hour_bucket` | `TIMESTAMP NOT NULL` | Truncated hourly window timestamp (`DATE_TRUNC('hour', ...)`) |
-| `line_id` | `VARCHAR(50) NOT NULL` | Manufacturing line identifier |
-| `machine_id` | `VARCHAR(50) NOT NULL` | Machine identifier |
-| `total_cycles` | `INT NOT NULL` | Total machine cycle count in the hour window |
-| `total_good_units` | `INT NOT NULL` | Sum of good units produced |
-| `total_defect_units` | `INT NOT NULL` | Sum of defect units produced |
-| `total_produced_units`| `INT NOT NULL` | Total units produced (`good + defect`) |
-| `operating_time_sec` | `NUMERIC(10,2)` | Time spent in `Production` status |
-| `unplanned_downtime_sec`| `NUMERIC(10,2)` | Time lost to `Unplanned Downtime` |
-| `planned_downtime_sec`| `NUMERIC(10,2)` | Time spent in `Planned Maintenance` |
-| `idle_time_sec` | `NUMERIC(10,2)` | Time spent in `Idle` status |
-| `availability_pct` | `NUMERIC(5,2)` | Calculated Availability percentage |
-| `performance_pct` | `NUMERIC(5,2)` | Calculated Performance percentage |
-| `quality_pct` | `NUMERIC(5,2)` | Calculated Quality percentage |
-| `oee_pct` | `NUMERIC(5,2)` | Composite Overall Equipment Effectiveness |
-| `created_at` | `TIMESTAMP` | Record insertion or last upsert timestamp |
-
-* **Constraints & Indexes:**
-  * `UNIQUE (hour_bucket, line_id, machine_id)` ensures idempotent upserts.
-  * `idx_datamart_hour` on `(hour_bucket)`.
-  * `idx_datamart_line_machine` on `(line_id, machine_id)`.
-
-#### 4. `pipeline_execution_logs` (Audit Store)
-Tracks batch pipeline execution health, runtime durations, and operational status.
-
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `log_id` | `SERIAL PRIMARY KEY` | Log entry identifier |
-| `pipeline_name` | `VARCHAR(100) NOT NULL` | Identifier of the executed pipeline job |
-| `start_time` | `TIMESTAMP NOT NULL` | Pipeline execution trigger timestamp |
-| `end_time` | `TIMESTAMP` | Pipeline completion timestamp |
-| `status` | `VARCHAR(20) NOT NULL` | Execution result (`SUCCESS` or `FAILED`) |
-| `rows_processed` | `INT DEFAULT 0` | Total affected or upserted rows |
-| `error_message` | `TEXT` | Full error stack trace on failure |
-| `created_at` | `TIMESTAMP` | Record creation timestamp |
-
 ---
 
-## OEE Mathematical Model & Metrics Formulation
+## Mathematical & Engineering Foundations
 
-Overall Equipment Effectiveness (OEE) is the international standard metric for measuring discrete manufacturing productivity. It combines three core dimensions:
-
-$$OEE = \text{Availability} \times \text{Performance} \times \text{Quality}$$
+### 1. Overall Equipment Effectiveness (OEE)
 
 $$\text{OEE (\%)} = \frac{\text{Availability (\%)} \times \text{Performance (\%)} \times \text{Quality (\%)}}{10000}$$
 
-```
-+---------------------------------------------------------------------------------------------------+
-|                                 OEE PILLAR FORMULATION TABLE                                      |
-+-------------------+----------------------------------------------------+--------------------------+
-| Metric            | Mathematical Formula                               | SQL Implementation       |
-+-------------------+----------------------------------------------------+--------------------------+
-| Availability (A)  | Run Time / Planned Production Time                 | Operating Time /         |
-|                   |                                                    | (Operating + Unplanned)  |
-+-------------------+----------------------------------------------------+--------------------------+
-| Performance (P)   | Ideal Operating Time / Actual Operating Time       | MIN(100, (Ideal Time *   |
-|                   |                                                    | Produced) / Operating)   |
-+-------------------+----------------------------------------------------+--------------------------+
-| Quality (Q)       | Good Units / Total Units Produced                  | Good Units /             |
-|                   |                                                    | Total Units Produced     |
-+-------------------+----------------------------------------------------+--------------------------+
-```
+| Pillar | Engineering Formula | Operational Benchmark Targets |
+| :--- | :--- | :--- |
+| **Availability (A)** | $\frac{\text{Operating Time}}{\text{Operating Time} + \text{Unplanned Downtime}}$ | Target: $\ge 90.0\%$ |
+| **Performance (P)** | $\frac{\text{Ideal Cycle Time} \times \text{Total Produced}}{\text{Operating Time}}$ | CNC_A: $12\text{s}$, CNC_B: $15\text{s}$, Robot: $8\text{s}$ |
+| **Quality (Q)** | $\frac{\text{Good Units}}{\text{Total Units Produced}}$ | World-Class: $\ge 99.0\%$ |
 
-### Ideal Cycle Time Standards by Machine
+### 2. Time-Domain Signal Analysis
 
-Target cycle times represent the maximum engineered production rate per machine:
+* **Root Mean Square (RMS Vibration Energy):**
+  $$\text{RMS} = \sqrt{\frac{1}{N} \sum_{i=1}^N x_i^2}$$
+* **Kurtosis (Impact Spikiness / Micro-Cracks):**
+  $$\text{Kurtosis} = \frac{\frac{1}{N} \sum_{i=1}^N (x_i - \bar{x})^4}{\left(\frac{1}{N} \sum_{i=1}^N (x_i - \bar{x})^2\right)^2}$$
+  *(Normal Gaussian noise $\approx 3.0$; Bearing flaking/pitting spikes $\ge 6.0$)*
+* **Crest Factor Estimation:**
+  $$\text{Crest Factor} = \frac{|x_{\text{peak}}|}{\text{RMS}}$$
 
-* **`CNC_A`:** $12.0\text{ seconds/unit}$
-* **`CNC_B`:** $15.0\text{ seconds/unit}$
-* **`ROBOT_ARM`:** $8.0\text{ seconds/unit}$
-* **Standard Default:** $10.0\text{ seconds/unit}$
+### 3. Machine Health Index Formulation
 
-### SQL Formulation Details
+The unsupervised Anomaly Score $s \in [-0.5, 0.5]$ from Isolation Forest is transformed to a standardized operational Health Index $H \in [0, 100\%]$:
 
-1. **Availability:**
-   ```sql
-   ROUND(
-       (operating_time_sec / NULLIF(operating_time_sec + unplanned_downtime_sec, 0)) * 100.0,
-       2
-   ) AS availability_pct
-   ```
-
-2. **Performance:**
-   ```sql
-   ROUND(
-       LEAST(((ideal_cycle_time_sec * total_produced_units) / NULLIF(operating_time_sec, 0)) * 100.0, 100.0),
-       2
-   ) AS performance_pct
-   ```
-
-3. **Quality:**
-   ```sql
-   ROUND(
-       (total_good_units::NUMERIC / NULLIF(total_produced_units, 0)) * 100.0,
-       2
-   ) AS quality_pct
-   ```
-
-4. **Overall OEE:**
-   ```sql
-   ROUND(
-       (COALESCE(availability_pct, 0.00) * COALESCE(performance_pct, 0.00) * COALESCE(quality_pct, 0.00)) / 10000.0,
-       2
-   ) AS oee_pct
-   ```
+$$H = \text{CLIP}\left(100.0 - \left(\frac{s - s_{\text{clean}}}{s_{\text{fault}} - s_{\text{clean}}}\right) \times 100.0, \, 0.0, \, 100.0\right)$$
 
 ---
 
 ## Quick Start & Deployment Guide
 
 ### Prerequisites
-
 * [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Docker Engine 24+ & Docker Compose v2+)
-* [Python 3.11+](https://www.python.org/downloads/) (for running local ingestion and monitoring scripts)
+* [Python 3.11+](https://www.python.org/downloads/) (for running local scripts)
 
 ---
 
-### Deployment Option 1: Multi-Container Docker Deployment
+### Deployment Option 1: Full Docker Compose Stack (Recommended)
 
-Start the full stack (PostgreSQL database, FastAPI Backend, React Production Frontend, and legacy Streamlit) using Docker Compose:
+Launch all 4 containerized services in detached mode:
 
 ```bash
-# Build images and launch services in detached mode
+# Build and start all services
 docker compose up --build -d
 
 # Verify container running state
 docker compose ps
 ```
 
-* **Production Operational UI (React + Tailwind):** [http://localhost:3000](http://localhost:3000)
-* **Production API & OpenAPI Swagger Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+#### Service Endpoints:
+* **Production Web UI:** [http://localhost:3000](http://localhost:3000)
+* **FastAPI Backend & OpenAPI Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
 * **Legacy Streamlit Dashboard:** [http://localhost:8501](http://localhost:8501)
-* **PostgreSQL Database Service:** Accessible at `localhost:5432` (User: `mfg_user`, Password: `mfg_password`, DB: `manufacturing_db`)
+* **PostgreSQL Database:** `localhost:5432` (`mfg_user` / `mfg_password` / `manufacturing_db`)
 
 ---
 
-### Deployment Option 2: Local Python Environment Setup
+### Deployment Option 2: Local Python Virtual Environment
 
-For running edge simulation, stream monitoring, or scheduled batch jobs on your local machine:
-
-#### Step 1: Create Virtual Environment & Install Dependencies
-
-**Windows (PowerShell):**
+#### Step 1: Create Virtualenv & Install Dependencies
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-**Linux / macOS (Bash):**
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-#### Step 2: Initialize Database Schemas
-
-If the database containers are newly initialized, apply the Data Mart and logging schema definitions:
-
-**Windows (PowerShell):**
+#### Step 2: Initialize Database Migrations
 ```powershell
-# 1. Base schema is automatically initialized via Docker entrypoint; to run manually:
 Get-Content init_db.sql | docker exec -i mfg_postgres psql -U mfg_user -d manufacturing_db
-
-# 2. Initialize Data Mart table
-Get-Content create_datamart.sql | docker exec -i mfg_postgres psql -U mfg_user -d manufacturing_db
-
-# 3. Initialize Pipeline Execution Logs table
-Get-Content create_logs_table.sql | docker exec -i mfg_postgres psql -U mfg_user -d manufacturing_db
+Get-Content migrations/002_add_sensor_telemetry.sql | docker exec -i mfg_postgres psql -U mfg_user -d manufacturing_db
 ```
 
-**Linux / macOS (Bash):**
-```bash
-# 1. Base schema (if not initialized by entrypoint)
-docker exec -i mfg_postgres psql -U mfg_user -d manufacturing_db < init_db.sql
-
-# 2. Data Mart table
-docker exec -i mfg_postgres psql -U mfg_user -d manufacturing_db < create_datamart.sql
-
-# 3. Execution Logs table
-docker exec -i mfg_postgres psql -U mfg_user -d manufacturing_db < create_logs_table.sql
+#### Step 3: Train & Serialize ML Models
+```powershell
+python ml/train_models.py
 ```
 
 ---
 
 ## Operational Runbook
 
-To run the complete platform workflows, execute the following components across dedicated terminal sessions:
+To run complete platform operations, open dedicated terminal sessions:
 
 ```
 +---------------------------------------------------------------------------------------------------+
-|                                 OPERATIONAL RUNBOOK WORKFLOW                                      |
+|                                     OPERATIONAL RUNBOOK COMMANDS                                  |
 +---------------------------------------------------------------------------------------------------+
-| Terminal 1: Ingestion Simulator       -> python simulator.py                                      |
-| Terminal 2: Real-Time Stream Monitor   -> python stream_monitor.py                                 |
-| Terminal 3: Periodic Batch Scheduler   -> python scheduler.py                                      |
-| Terminal 4: Ad-Hoc Analytics & CLI     -> python run_analysis.py                                   |
-| Web Browser: Operational BI Dashboard  -> http://localhost:8501                                    |
+| Terminal 1: Edge Telemetry Simulator       -> python simulator.py                                 |
+| Terminal 2: Streaming Monitor & ML Scorer   -> python stream_monitor.py                            |
+| Terminal 3: Periodic Batch ETL Scheduler   -> python scheduler.py                                 |
+| Web Browser: Modern Web Dashboard          -> http://localhost:3000                               |
 +---------------------------------------------------------------------------------------------------+
 ```
 
-### 1. Start Telemetry Ingestion Simulator (Terminal 1)
-Generates real-time synthetic PLC events every 2 seconds:
+### 1. Run Ingestion Simulator (Terminal 1)
 ```powershell
 python simulator.py
 ```
-*(Press `Ctrl+C` to terminate gracefully)*
 
-### 2. Start Real-Time Stream Monitor & Anomaly Detector (Terminal 2)
-Watches live event arrivals, enforces quality gates, and displays ANSI color-coded incident notifications:
+### 2. Run Real-Time Stream Monitor & ML Inference (Terminal 2)
 ```powershell
 python stream_monitor.py
 ```
 
-### 3. Start Automated Batch Scheduler (Terminal 3)
-Executes recurring OEE aggregations every 1 minute and writes audit logs:
+### 3. Run Automated Batch Scheduler (Terminal 3)
 ```powershell
 python scheduler.py
 ```
 
-### 4. Ad-Hoc Execution & CLI KPI Reporting (Terminal 4)
-Run an on-demand batch ETL cycle or print terminal KPI summaries:
+### 4. Quick Seeding & Ad-Hoc Management
 ```powershell
-# Execute a single manual ETL cycle
-python batch_etl.py
+# Seed 8 hours of historical telemetry and trigger ETL:
+Invoke-RestMethod -Uri "http://localhost:8000/api/demo/seed-history?hours=8" -Method Post
 
-# Print multi-level terminal OEE analytics report
-python run_analysis.py
+# Clear OEE Data Mart via API:
+Invoke-RestMethod -Uri "http://localhost:8000/api/oee" -Method Delete
+
+# Retrain ML models via API:
+Invoke-RestMethod -Uri "http://localhost:8000/api/ml/retrain" -Method Post
 ```
 
 ---
 
 ## Verification, Observability & SQL Analytics
 
-Inspect database tables directly inside the container via `psql`:
-
+Connect to PostgreSQL inside the container:
 ```powershell
 docker exec -it mfg_postgres psql -U mfg_user -d manufacturing_db
 ```
 
 ### Analytical SQL Queries
 
-#### 1. Inspect Calculated OEE Data Mart Records
+#### 1. Inspect Latest Machine Health Scores & Root Causes
+```sql
+SELECT 
+    timestamp,
+    line_id,
+    machine_id,
+    health_index,
+    anomaly_score,
+    ROUND(defect_probability * 100, 2) AS defect_risk_pct,
+    risk_level,
+    top_root_cause
+FROM machine_health_scores
+ORDER BY score_id DESC
+LIMIT 10;
+```
+
+#### 2. Inspect Calculated OEE Data Mart Records
 ```sql
 SELECT 
     TO_CHAR(hour_bucket, 'YYYY-MM-DD HH24:MI') AS hour_window,
@@ -530,47 +448,20 @@ FROM hourly_production_summary
 ORDER BY hour_bucket DESC, line_id, machine_id;
 ```
 
-#### 2. Verify Pipeline Execution Audit Trail
+#### 3. Inspect Physical Sensor Telemetry Readings
 ```sql
 SELECT 
-    log_id,
-    pipeline_name,
-    start_time,
-    end_time,
-    status,
-    rows_processed,
-    error_message
-FROM pipeline_execution_logs
-ORDER BY log_id DESC
-LIMIT 10;
-```
-
-#### 3. Downtime Loss-Time Ranking Analysis
-```sql
-SELECT 
-    t.line_id,
-    t.machine_id,
-    r.status_name,
-    r.category,
-    COUNT(*) AS incident_count,
-    ROUND(SUM(t.cycle_time_sec), 2) AS total_lost_time_seconds
-FROM machine_telemetry t
-JOIN downtime_reasons r ON t.status_code = r.status_code
-WHERE t.status_code != 1
-GROUP BY t.line_id, t.machine_id, r.status_name, r.category
-ORDER BY total_lost_time_seconds DESC;
-```
-
-#### 4. Live Telemetry Production Summary by Line
-```sql
-SELECT 
+    event_id,
+    timestamp,
     line_id,
-    COUNT(event_id) AS total_cycles,
-    SUM(good_units) AS total_good,
-    SUM(defect_units) AS total_defect,
-    ROUND((SUM(defect_units)::NUMERIC / NULLIF(SUM(good_units + defect_units), 0)) * 100, 2) AS defect_rate_pct
+    machine_id,
+    vibration_rms,
+    bearing_temp_c,
+    press_force_kn,
+    motor_current_amp
 FROM machine_telemetry
-GROUP BY line_id;
+ORDER BY event_id DESC
+LIMIT 10;
 ```
 
 ---
@@ -578,12 +469,18 @@ GROUP BY line_id;
 ## Maintenance & Service Teardown
 
 ```powershell
-# Stop services while preserving container and volume states
+# Stop services while preserving data:
 docker compose stop
 
-# Stop and remove containers and networks (preserves persistent volume data)
+# Stop and remove containers and networks:
 docker compose down
 
-# Complete teardown: Remove containers, networks, and persistent database volumes
+# Complete clean wipe (removes all database volumes):
 docker compose down -v
 ```
+
+---
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
