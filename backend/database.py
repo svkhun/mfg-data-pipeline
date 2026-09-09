@@ -39,12 +39,39 @@ def get_latest_machines(line_id: Optional[str] = None) -> List[Dict[str, Any]]:
                 t.good_units,
                 t.defect_units,
                 t.cycle_time_sec,
+                COALESCE(t.vibration_rms, 1.25) AS vibration_rms,
+                COALESCE(t.vibration_kurtosis, 3.00) AS vibration_kurtosis,
+                COALESCE(t.bearing_temp_c, 45.0) AS bearing_temp_c,
+                COALESCE(t.press_force_kn, 120.0) AS press_force_kn,
+                COALESCE(t.motor_current_amp, 15.0) AS motor_current_amp,
+                COALESCE(t.hydraulic_pressure_bar, 150.0) AS hydraulic_pressure_bar,
                 ROW_NUMBER() OVER (PARTITION BY t.line_id, t.machine_id ORDER BY t.event_id DESC) as rn
             FROM machine_telemetry t
             JOIN downtime_reasons r ON t.status_code = r.status_code
             {condition}
+        ),
+        latest_health AS (
+            SELECT DISTINCT ON (line_id, machine_id)
+                line_id,
+                machine_id,
+                health_index,
+                anomaly_score,
+                defect_probability,
+                risk_level,
+                top_root_cause
+            FROM machine_health_scores
+            ORDER BY line_id, machine_id, timestamp DESC
         )
-        SELECT * FROM ranked WHERE rn <= 5 ORDER BY line_id, machine_id, rn ASC;
+        SELECT 
+            r.*,
+            COALESCE(h.health_index, 100.0) AS health_index,
+            COALESCE(h.defect_probability, 0.01) AS defect_probability,
+            COALESCE(h.risk_level, 'NORMAL') AS risk_level,
+            COALESCE(h.top_root_cause, 'None') AS top_root_cause
+        FROM ranked r
+        LEFT JOIN latest_health h ON r.line_id = h.line_id AND r.machine_id = h.machine_id
+        WHERE r.rn <= 5 
+        ORDER BY r.line_id, r.machine_id, r.rn ASC;
     """)
     params = {"line_id": line_id} if line_id else {}
     with engine.connect() as conn:
@@ -66,6 +93,16 @@ def get_latest_machines(line_id: Optional[str] = None) -> List[Dict[str, Any]]:
                     "defect_units": r["defect_units"],
                     "cycle_time_sec": float(r["cycle_time_sec"]),
                     "target_cycle_time_sec": target,
+                    "vibration_rms": float(r["vibration_rms"]),
+                    "vibration_kurtosis": float(r["vibration_kurtosis"]),
+                    "bearing_temp_c": float(r["bearing_temp_c"]),
+                    "press_force_kn": float(r["press_force_kn"]),
+                    "motor_current_amp": float(r["motor_current_amp"]),
+                    "hydraulic_pressure_bar": float(r["hydraulic_pressure_bar"]),
+                    "health_index": float(r["health_index"]),
+                    "defect_probability": float(r["defect_probability"]),
+                    "risk_level": str(r["risk_level"]),
+                    "top_root_cause": str(r["top_root_cause"]),
                     "recent_history": []
                 }
             grouped[key]["recent_history"].append({
@@ -93,7 +130,13 @@ def get_recent_telemetry(limit: int = 50, line_id: Optional[str] = None) -> List
             r.category,
             t.good_units,
             t.defect_units,
-            t.cycle_time_sec
+            t.cycle_time_sec,
+            COALESCE(t.vibration_rms, 1.25) AS vibration_rms,
+            COALESCE(t.vibration_kurtosis, 3.00) AS vibration_kurtosis,
+            COALESCE(t.bearing_temp_c, 45.0) AS bearing_temp_c,
+            COALESCE(t.press_force_kn, 120.0) AS press_force_kn,
+            COALESCE(t.motor_current_amp, 15.0) AS motor_current_amp,
+            COALESCE(t.hydraulic_pressure_bar, 150.0) AS hydraulic_pressure_bar
         FROM machine_telemetry t
         JOIN downtime_reasons r ON t.status_code = r.status_code
         {condition}
@@ -116,7 +159,13 @@ def get_recent_telemetry(limit: int = 50, line_id: Optional[str] = None) -> List
                 "category": r["category"],
                 "good_units": r["good_units"],
                 "defect_units": r["defect_units"],
-                "cycle_time_sec": float(r["cycle_time_sec"])
+                "cycle_time_sec": float(r["cycle_time_sec"]),
+                "vibration_rms": float(r["vibration_rms"]),
+                "vibration_kurtosis": float(r["vibration_kurtosis"]),
+                "bearing_temp_c": float(r["bearing_temp_c"]),
+                "press_force_kn": float(r["press_force_kn"]),
+                "motor_current_amp": float(r["motor_current_amp"]),
+                "hydraulic_pressure_bar": float(r["hydraulic_pressure_bar"])
             }
             for r in rows
         ]
@@ -133,7 +182,13 @@ def get_new_telemetry_events(after_id: int, limit: int = 50) -> List[Dict[str, A
             r.category,
             t.good_units,
             t.defect_units,
-            t.cycle_time_sec
+            t.cycle_time_sec,
+            COALESCE(t.vibration_rms, 1.25) AS vibration_rms,
+            COALESCE(t.vibration_kurtosis, 3.00) AS vibration_kurtosis,
+            COALESCE(t.bearing_temp_c, 45.0) AS bearing_temp_c,
+            COALESCE(t.press_force_kn, 120.0) AS press_force_kn,
+            COALESCE(t.motor_current_amp, 15.0) AS motor_current_amp,
+            COALESCE(t.hydraulic_pressure_bar, 150.0) AS hydraulic_pressure_bar
         FROM machine_telemetry t
         JOIN downtime_reasons r ON t.status_code = r.status_code
         WHERE t.event_id > :after_id
@@ -153,7 +208,49 @@ def get_new_telemetry_events(after_id: int, limit: int = 50) -> List[Dict[str, A
                 "category": r["category"],
                 "good_units": r["good_units"],
                 "defect_units": r["defect_units"],
-                "cycle_time_sec": float(r["cycle_time_sec"])
+                "cycle_time_sec": float(r["cycle_time_sec"]),
+                "vibration_rms": float(r["vibration_rms"]),
+                "vibration_kurtosis": float(r["vibration_kurtosis"]),
+                "bearing_temp_c": float(r["bearing_temp_c"]),
+                "press_force_kn": float(r["press_force_kn"]),
+                "motor_current_amp": float(r["motor_current_amp"]),
+                "hydraulic_pressure_bar": float(r["hydraulic_pressure_bar"])
+            }
+            for r in rows
+        ]
+
+def get_predictive_health_summary(line_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    condition = "WHERE line_id = :line_id" if line_id else ""
+    query = text(f"""
+        SELECT DISTINCT ON (line_id, machine_id)
+            score_id,
+            timestamp,
+            line_id,
+            machine_id,
+            health_index,
+            anomaly_score,
+            defect_probability,
+            risk_level,
+            top_root_cause,
+            root_cause_impact
+        FROM machine_health_scores
+        {condition}
+        ORDER BY line_id, machine_id, timestamp DESC;
+    """)
+    params = {"line_id": line_id} if line_id else {}
+    with engine.connect() as conn:
+        rows = conn.execute(query, params).mappings().all()
+        return [
+            {
+                "line_id": r["line_id"],
+                "machine_id": r["machine_id"],
+                "health_index": float(r["health_index"]),
+                "anomaly_score": float(r["anomaly_score"]),
+                "defect_probability": float(r["defect_probability"]),
+                "risk_level": str(r["risk_level"]),
+                "top_root_cause": str(r["top_root_cause"] or "None"),
+                "root_cause_impact": float(r["root_cause_impact"] or 0.0),
+                "timestamp": r["timestamp"].isoformat() if hasattr(r["timestamp"], "isoformat") else str(r["timestamp"])
             }
             for r in rows
         ]
@@ -307,6 +404,14 @@ def clear_telemetry_data() -> Dict[str, Any]:
     return {
         "status": "SUCCESS",
         "message": "Simulated machine telemetry cleared and event_id sequence reset to #1"
+    }
+
+def clear_oee_data() -> Dict[str, Any]:
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE TABLE hourly_production_summary RESTART IDENTITY;"))
+    return {
+        "status": "SUCCESS",
+        "message": "Hourly OEE summary data mart cleared and sequence reset to #1"
     }
 
 def clear_all_history() -> Dict[str, Any]:

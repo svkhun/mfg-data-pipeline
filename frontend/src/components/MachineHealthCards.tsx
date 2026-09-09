@@ -10,7 +10,9 @@ import {
   Zap,
   Clock,
   Hash,
-  Cpu
+  Cpu,
+  Activity,
+  AlertTriangle
 } from 'lucide-react';
 import { MachineHealth } from '../types';
 import { useLanguage } from '../context/LanguageContext';
@@ -29,6 +31,47 @@ const MACHINE_ACCENTS: Record<string, { tag: string; color: string; border: stri
   CNC_A: { tag: 'text-sky-300 bg-sky-500/10 border-sky-500/30', color: 'text-sky-400', border: 'border-sky-500/30' },
   CNC_B: { tag: 'text-pink-300 bg-pink-500/10 border-pink-500/30', color: 'text-pink-400', border: 'border-pink-500/30' },
   ROBOT_ARM: { tag: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30', color: 'text-emerald-400', border: 'border-emerald-500/30' },
+};
+
+export const ROOT_CAUSE_TRANSLATIONS: Record<string, { th: string; en: string }> = {
+  vibration_rms: { th: 'ความสั่นสะเทือน (Vibration RMS)', en: 'Bearing Vibration Spike (RMS)' },
+  vibration_kurtosis: { th: 'แรงกระแทกแหลมคม (Kurtosis)', en: 'Bearing Impact Spike (Kurtosis)' },
+  bearing_temp_c: { th: 'อุณหภูมิแบริ่ง (Bearing Temp)', en: 'Bearing Overheating (Temp)' },
+  press_force_kn: { th: 'แรงกดปั๊มขึ้นรูป (Press Force)', en: 'Press Force Drift (kN)' },
+  motor_current_amp: { th: 'กระแสไฟฟ้ามอเตอร์ (Motor Current)', en: 'Motor Current Load Surge' },
+  hydraulic_pressure_bar: { th: 'แรงดันไฮดรอลิก (Hydraulic Pressure)', en: 'Hydraulic Pressure Fluctuation' },
+  cycle_time_sec: { th: 'ระยะเวลาผลิตต่อรอบ (Cycle Time)', en: 'Cycle Time Latency' },
+  vibration_rms_roll_mean_5: { th: 'ค่าเฉลี่ยแรงสั่นสะสม 5 รอบ', en: '5-Cycle Rolling Vibration Drift' },
+  vibration_rms_roll_std_5: { th: 'ความแปรปรวนของแรงสั่น', en: 'Vibration Instability (Std Dev)' },
+  bearing_temp_c_roll_mean_5: { th: 'แนวโน้มความร้อนสะสม', en: 'Heat Accumulation Trend' },
+  motor_current_amp_roll_mean_5: { th: 'แนวโน้มโหลดมอเตอร์สะสม', en: 'Motor Load Accumulation' },
+  vibration_delta_1: { th: 'อัตราเร่งแรงสั่นเทียบรอบก่อน', en: 'Sudden Vibration Acceleration' },
+  temp_delta_1: { th: 'อัตราความร้อนเพิ่มขึ้นเทียบรอบก่อน', en: 'Sudden Heat Spike' },
+  motor_current_delta_1: { th: 'กระแสโหลดพุ่งสูงเทียบรอบก่อน', en: 'Sudden Motor Load Surge' },
+  crest_factor_est: { th: 'ดัชนี Crest Factor (แรงกระแทกยอดคลื่น)', en: 'Crest Factor Spike (Peak)' },
+  energy_proxy: { th: 'กำลังงานขับเคลื่อนรวม', en: 'Total Driving Energy Surge' },
+};
+
+export const formatRootCause = (cause: string | undefined, lang: 'th' | 'en'): string => {
+  if (!cause || cause === 'None') return '';
+  if (ROOT_CAUSE_TRANSLATIONS[cause]) {
+    return ROOT_CAUSE_TRANSLATIONS[cause][lang];
+  }
+  for (const entry of Object.values(ROOT_CAUSE_TRANSLATIONS)) {
+    if (entry.th === cause) {
+      return entry[lang];
+    }
+  }
+  if (lang === 'en') {
+    if (cause.includes('สั่นสะเทือน') || cause.includes('Vibration')) return 'Bearing Vibration Anomaly';
+    if (cause.includes('อุณหภูมิ') || cause.includes('ความร้อน') || cause.includes('Temp')) return 'Bearing Overheating';
+    if (cause.includes('แรงกด') || cause.includes('Press Force')) return 'Press Force Anomaly';
+    if (cause.includes('กระแส') || cause.includes('Current')) return 'Motor Current Load Surge';
+    if (cause.includes('ไฮดรอลิก') || cause.includes('Hydraulic')) return 'Hydraulic Pressure Anomaly';
+    if (cause.includes('ระยะเวลา') || cause.includes('Cycle Time')) return 'Cycle Time Latency';
+    if (cause.includes('กระแทก') || cause.includes('Kurtosis')) return 'Impact Shock Spike (Kurtosis)';
+  }
+  return cause;
 };
 
 export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
@@ -253,7 +296,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
         <div className="my-3 py-2 px-3 rounded-xl bg-white/[0.03] border border-white/[0.06] grid grid-cols-2 gap-2">
           {/* Output Counter */}
           <div className="flex flex-col justify-center">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+            <span className="text-[10px] font-sans font-medium uppercase tracking-wider text-slate-400">
               Yield Result
             </span>
             <div className="flex items-center gap-1 mt-0.5">
@@ -273,12 +316,12 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
 
           {/* Cycle Time */}
           <div className="flex flex-col justify-center text-right">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+            <span className="text-[10px] font-sans font-medium uppercase tracking-wider text-slate-400">
               {t.monitor.cycleLabel}
             </span>
             <div className="flex items-center justify-end gap-1 mt-0.5 font-mono">
               <strong className={`text-sm ${cycleColor}`}>{m.cycle_time_sec.toFixed(1)}s</strong>
-              <span className="text-slate-500 text-[11px]">/ {targetSec.toFixed(1)}s</span>
+              <span className="text-slate-400 text-[11px]">/ {targetSec.toFixed(1)}s</span>
             </div>
           </div>
         </div>
@@ -295,8 +338,55 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
           </div>
         </div>
 
+        {/* Predictive Health & Anomaly Index (NHK Spring Data Science Engine) */}
+        <div className="mt-2.5 pt-2 border-t border-white/[0.06] space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-sky-400" />
+              <span className="text-[11px] font-sans font-medium text-slate-400">Health Index:</span>
+              <span className={`font-mono font-bold text-xs ${
+                (m.health_index ?? 100) >= 75 ? 'text-emerald-400' : (m.health_index ?? 100) >= 50 ? 'text-amber-400' : 'text-red-400'
+              }`}>
+                {(m.health_index ?? 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="flex items-center gap-1 text-[11px]">
+              <span className="font-sans font-medium text-slate-400">Defect Risk:</span>
+              <span className={`font-mono font-bold ${
+                (m.defect_probability ?? 0) > 0.3 ? 'text-red-400' : 'text-slate-200'
+              }`}>
+                {((m.defect_probability ?? 0.01) * 100).toFixed(1)}%
+              </span>
+            </div>
+          </div>
+
+          {/* Physical Sensors Telemetry Strip */}
+          <div className="grid grid-cols-3 gap-1 text-[10px] bg-black/30 p-1.5 rounded-lg border border-white/[0.04]">
+            <div className="flex flex-col">
+              <span className="font-sans font-medium text-slate-400">Vib RMS</span>
+              <span className="font-mono text-slate-200 font-semibold">{m.vibration_rms ? `${m.vibration_rms.toFixed(2)}` : '1.25'} mm/s²</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="font-sans font-medium text-slate-400">Temp</span>
+              <span className="font-mono text-slate-200 font-semibold">{m.bearing_temp_c ? `${m.bearing_temp_c.toFixed(1)}` : '42.0'} °C</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="font-sans font-medium text-slate-400">Press</span>
+              <span className="font-mono text-slate-200 font-semibold">{m.press_force_kn ? `${m.press_force_kn.toFixed(0)}` : '95'} kN</span>
+            </div>
+          </div>
+
+          {/* Root Cause Alert Badge */}
+          {m.top_root_cause && m.top_root_cause !== 'None' && (
+            <div className="text-[10px] font-sans font-medium px-2 py-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center gap-1.5 shadow-sm">
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+              <span className="truncate">RCA: <strong className="font-semibold text-amber-200">{formatRootCause(m.top_root_cause, lang)}</strong></span>
+            </div>
+          )}
+        </div>
+
         {/* Recent 5 Cycles History Beads */}
-        <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between">
+        <div className="mt-2.5 pt-2 border-t border-white/[0.06] flex items-center justify-between">
           <span className="text-[10px] font-mono text-slate-500 flex items-center gap-1">
             <Gauge className="w-3 h-3 text-slate-600" />
             <span>{t.monitor.recent5Cycles}</span>

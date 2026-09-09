@@ -13,6 +13,16 @@ class MachineHealth(BaseModel):
     defect_units: int
     cycle_time_sec: float
     target_cycle_time_sec: float
+    vibration_rms: Optional[float] = 1.25
+    vibration_kurtosis: Optional[float] = 3.00
+    bearing_temp_c: Optional[float] = 45.0
+    press_force_kn: Optional[float] = 120.0
+    motor_current_amp: Optional[float] = 15.0
+    hydraulic_pressure_bar: Optional[float] = 150.0
+    health_index: Optional[float] = 100.0
+    defect_probability: Optional[float] = 0.01
+    risk_level: Optional[str] = "NORMAL"
+    top_root_cause: Optional[str] = "None"
     recent_history: Optional[List[dict]] = []
 
 class TelemetryEvent(BaseModel):
@@ -26,6 +36,23 @@ class TelemetryEvent(BaseModel):
     good_units: int
     defect_units: int
     cycle_time_sec: float
+    vibration_rms: Optional[float] = None
+    vibration_kurtosis: Optional[float] = None
+    bearing_temp_c: Optional[float] = None
+    press_force_kn: Optional[float] = None
+    motor_current_amp: Optional[float] = None
+    hydraulic_pressure_bar: Optional[float] = None
+
+class MachinePredictiveHealth(BaseModel):
+    line_id: str
+    machine_id: str
+    health_index: float
+    anomaly_score: float
+    defect_probability: float
+    risk_level: str
+    top_root_cause: Optional[str] = "None"
+    root_cause_impact: Optional[float] = 0.0
+    timestamp: Optional[str] = None
 
 class HourlyOEE(BaseModel):
     hour_bucket: str

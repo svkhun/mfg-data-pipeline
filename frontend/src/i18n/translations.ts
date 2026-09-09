@@ -167,6 +167,11 @@ export interface TranslationDictionary {
     thresholdWorldClass: string;
     thresholdTypical: string;
     thresholdLow: string;
+    btnClearOeeData: string;
+    confirmClearOeeTitle: string;
+    confirmClearOeeDesc: string;
+    btnConfirmClearOee: string;
+    clearOeeSuccess: string;
   };
   operations: {
     pageTitle: string;
@@ -380,6 +385,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       thresholdWorldClass: '≥ 85.0% - World Class: ระดับสากล มีความสามารถแข่งขันสูง',
       thresholdTypical: '60.0% - 84.9% - Typical: ระดับทั่วไป มีโอกาสพัฒนาลดต้นทุน',
       thresholdLow: '< 60.0% - Low: ต้องปรับปรุงเร่งด่วน สูญเสียจากเครื่องหยุดหรือของเสียสูง',
+      btnClearOeeData: 'ล้างข้อมูลกราฟ OEE',
+      confirmClearOeeTitle: 'ยืนยันการล้างข้อมูลกราฟ OEE ใน Data Mart',
+      confirmClearOeeDesc: 'คุณแน่ใจหรือไม่ว่าต้องการล้างข้อมูลสรุป OEE รายชั่วโมงทั้งหมดในตาราง hourly_production_summary? กราฟแนวโน้ม OEE ทั้งหมดจะถูกรีเซ็ต (คุณสามารถสั่งรัน Batch ETL หรือ Seed ประวัติใหม่ได้ตลอดเวลา)',
+      btnConfirmClearOee: 'ยืนยันล้างข้อมูล OEE',
+      clearOeeSuccess: 'ล้างข้อมูล OEE ใน Data Mart สำเร็จแล้ว กราฟถูกรีเซ็ตเรียบร้อย',
     },
     operations: {
       pageTitle: 'Data Pipeline Operations & Auditing',
@@ -591,6 +601,11 @@ export const translations: Record<Language, TranslationDictionary> = {
       thresholdWorldClass: '≥ 85.0% - World Class: Exceptional efficiency, globally competitive',
       thresholdTypical: '60.0% - 84.9% - Typical: Standard performance, room for optimization',
       thresholdLow: '< 60.0% - Low: Urgent action required due to downtime or defects',
+      btnClearOeeData: 'Clear OEE Data',
+      confirmClearOeeTitle: 'Confirm Clear OEE Data Mart',
+      confirmClearOeeDesc: 'Are you sure you want to clear all hourly OEE summary records from table hourly_production_summary? All OEE trend charts will be reset. (You can re-aggregate at any time by running Batch ETL or seeding demo history).',
+      btnConfirmClearOee: 'Confirm Clear OEE Data',
+      clearOeeSuccess: 'OEE Data Mart cleared successfully. Charts have been reset.',
     },
     operations: {
       pageTitle: 'Data Pipeline Operations & Auditing',

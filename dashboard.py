@@ -22,24 +22,50 @@ st.caption(f"⚡ Live Polling Active (Cycle #{count}) — Updating every 3s")
 # ----------------------------------------------------
 try:
     with engine.connect() as conn:
-        # ดึงสถานะล่าสุดของเครื่องจักรทุกตัว (ไม่ซ้ำ ไม่ล้นแถว)
+        # ดึงสถานะล่าสุดของเครื่องจักรทุกตัว พร้อมคะแนน Predictive Health และเซนเซอร์กายภาพ
         latest_machines_df = pd.read_sql("""
-            SELECT DISTINCT ON (t.line_id, t.machine_id)
-                t.event_id,
-                t.timestamp,
-                t.line_id,
-                t.machine_id,
-                r.status_name,
-                r.category,
-                t.good_units,
-                t.defect_units,
-                t.cycle_time_sec
-            FROM machine_telemetry t
-            JOIN downtime_reasons r ON t.status_code = r.status_code
-            ORDER BY t.line_id, t.machine_id, t.event_id DESC;
+            WITH ranked AS (
+                SELECT 
+                    t.event_id,
+                    t.timestamp,
+                    t.line_id,
+                    t.machine_id,
+                    r.status_name,
+                    r.category,
+                    t.good_units,
+                    t.defect_units,
+                    t.cycle_time_sec,
+                    COALESCE(t.vibration_rms, 1.25) AS vibration_rms,
+                    COALESCE(t.bearing_temp_c, 45.0) AS bearing_temp_c,
+                    COALESCE(t.press_force_kn, 120.0) AS press_force_kn,
+                    ROW_NUMBER() OVER (PARTITION BY t.line_id, t.machine_id ORDER BY t.event_id DESC) as rn
+                FROM machine_telemetry t
+                JOIN downtime_reasons r ON t.status_code = r.status_code
+            ),
+            health AS (
+                SELECT DISTINCT ON (line_id, machine_id)
+                    line_id,
+                    machine_id,
+                    health_index,
+                    defect_probability,
+                    risk_level,
+                    top_root_cause
+                FROM machine_health_scores
+                ORDER BY line_id, machine_id, timestamp DESC
+            )
+            SELECT 
+                r.*,
+                COALESCE(h.health_index, 100.0) AS health_index,
+                COALESCE(h.defect_probability, 0.01) AS defect_probability,
+                COALESCE(h.risk_level, 'NORMAL') AS risk_level,
+                COALESCE(h.top_root_cause, 'None') AS top_root_cause
+            FROM ranked r
+            LEFT JOIN health h ON r.line_id = h.line_id AND r.machine_id = h.machine_id
+            WHERE r.rn = 1
+            ORDER BY r.line_id, r.machine_id;
         """, conn)
 
-        # ดึง 10 Events ล่าสุดสำหรับ Live Table Feed
+        # ดึง 10 Events ล่าสุดสำหรับ Live Table Feed พร้อมค่าเซนเซอร์
         live_df = pd.read_sql("""
             SELECT 
                 t.event_id,
@@ -47,10 +73,12 @@ try:
                 t.line_id,
                 t.machine_id,
                 r.status_name,
-                r.category,
                 t.good_units,
                 t.defect_units,
-                t.cycle_time_sec
+                t.cycle_time_sec,
+                ROUND(COALESCE(t.vibration_rms, 1.25)::numeric, 2) AS vibration_rms,
+                ROUND(COALESCE(t.bearing_temp_c, 45.0)::numeric, 1) AS bearing_temp_c,
+                ROUND(COALESCE(t.press_force_kn, 120.0)::numeric, 0) AS press_force_kn
             FROM machine_telemetry t
             JOIN downtime_reasons r ON t.status_code = r.status_code
             ORDER BY t.event_id DESC
@@ -93,12 +121,19 @@ if not latest_machines_df.empty:
             
             status_color = "red" if is_breakdown else ("orange" if is_defect else "green")
             
+            health_val = float(row["health_index"])
+            delta_label = f"Health: {health_val:.1f}%"
             st.metric(
                 label=f"{row['line_id']} | {row['machine_id']}",
                 value=f"{row['status_name']}",
-                delta=f"-{row['defect_units']} Defect" if is_defect else f"+{row['good_units']} Good"
+                delta=delta_label,
+                delta_color="normal" if health_val >= 75 else "inverse"
             )
-            st.caption(f"Cycle: {row['cycle_time_sec']:.1f}s | :{status_color}[{row['category']}]")
+            st.caption(f"⚡ Vib: {float(row['vibration_rms']):.2f} mm/s² | 🌡️ {float(row['bearing_temp_c']):.1f}°C | 🔨 {float(row['press_force_kn']):.0f} kN")
+            if row["top_root_cause"] != "None":
+                st.caption(f"⚠️ :red[RCA: {row['top_root_cause']}]")
+            else:
+                st.caption(f"Defect Risk: {float(row['defect_probability'])*100:.1f}% | :{status_color}[{row['category']}]")
 
 st.divider()
 
@@ -108,9 +143,9 @@ st.divider()
 c1, c2 = st.columns([1, 1])
 
 with c1:
-    st.subheader("📡 Recent Telemetry Ingestion (Latest 10 Events)")
+    st.subheader("📡 Recent Telemetry & Physical Sensors (Latest 10)")
     st.dataframe(
-        live_df[["event_id", "timestamp", "line_id", "machine_id", "status_name", "good_units", "defect_units", "cycle_time_sec"]],
+        live_df[["event_id", "timestamp", "line_id", "machine_id", "status_name", "good_units", "defect_units", "cycle_time_sec", "vibration_rms", "bearing_temp_c", "press_force_kn"]],
         hide_index=True,
         width="stretch"
     )

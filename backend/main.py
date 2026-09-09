@@ -1,3 +1,4 @@
+import os
 import asyncio
 import logging
 from contextlib import asynccontextmanager
@@ -14,7 +15,8 @@ try:
         HourlyOEE,
         KPISummary,
         ExecutionLog,
-        ETLResponse
+        ETLResponse,
+        MachinePredictiveHealth
     )
 except ImportError:
     import database as db
@@ -24,7 +26,8 @@ except ImportError:
         HourlyOEE,
         KPISummary,
         ExecutionLog,
-        ETLResponse
+        ETLResponse,
+        MachinePredictiveHealth
     )
 
 logging.basicConfig(
@@ -94,6 +97,7 @@ async def telemetry_broadcaster():
                 try:
                     machines = db.get_latest_machines()
                     kpi = db.get_kpi_summary()
+                    ml_health = db.get_predictive_health_summary()
                     await manager.broadcast({
                         "type": "MACHINES_UPDATE",
                         "machines": machines
@@ -102,8 +106,12 @@ async def telemetry_broadcaster():
                         "type": "KPI_UPDATE",
                         "kpi": kpi
                     })
+                    await manager.broadcast({
+                        "type": "ML_HEALTH_UPDATE",
+                        "health_summary": ml_health
+                    })
                 except Exception as ex:
-                    logger.error(f"Error updating machines/kpi in broadcast: {ex}")
+                    logger.error(f"Error updating machines/kpi/ml in broadcast: {ex}")
 
         except Exception as e:
             logger.error(f"Error in telemetry broadcaster loop: {e}")
@@ -229,6 +237,27 @@ async def reset_telemetry():
         logger.error(f"Database error in reset_telemetry: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.delete("/api/oee")
+@app.post("/api/oee/reset")
+async def reset_oee_data():
+    try:
+        result = db.clear_oee_data()
+        await manager.broadcast({
+            "type": "OEE_CLEARED"
+        })
+        try:
+            kpi = db.get_kpi_summary()
+            await manager.broadcast({
+                "type": "KPI_UPDATE",
+                "kpi": kpi
+            })
+        except Exception:
+            pass
+        return result
+    except Exception as e:
+        logger.error(f"Database error in reset_oee_data: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/api/system/reset-all")
 def reset_all_data():
     try:
@@ -255,6 +284,47 @@ def seed_demo_history(hours: int = Query(8, ge=2, le=24)):
         raise HTTPException(status_code=500, detail=str(e))
 
 # ----------------------------------------------------
+# Industrial Data Science & ML Endpoints
+# ----------------------------------------------------
+@app.get("/api/ml/health-summary", response_model=List[MachinePredictiveHealth])
+def get_ml_health_summary(line_id: Optional[str] = Query(None)):
+    try:
+        return db.get_predictive_health_summary(line_id=line_id)
+    except Exception as e:
+        logger.error(f"Database error in get_ml_health_summary: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/ml/metadata")
+def get_ml_metadata():
+    import json
+    candidates = [
+        os.path.join(os.path.dirname(__file__), "..", "ml", "models", "model_metadata.json"),
+        os.path.join(os.path.dirname(__file__), "ml", "models", "model_metadata.json"),
+        "/ml/models/model_metadata.json"
+    ]
+    for meta_path in candidates:
+        if os.path.exists(meta_path):
+            try:
+                with open(meta_path, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"Error reading model metadata: {e}")
+    return {"status": "no_models", "message": "ML models have not been trained yet."}
+
+@app.post("/api/ml/retrain")
+def retrain_ml_models():
+    try:
+        from ml.train_models import run_training_pipeline
+        success = run_training_pipeline()
+        if success:
+            return {"status": "success", "message": "Models retrained and serialized successfully."}
+        else:
+            raise HTTPException(status_code=400, detail="Insufficient telemetry data to train models.")
+    except Exception as e:
+        logger.error(f"Error retraining ML models: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ----------------------------------------------------
 # WebSocket Endpoint
 # ----------------------------------------------------
 @app.websocket("/api/ws/telemetry")
@@ -266,11 +336,13 @@ async def websocket_telemetry(websocket: WebSocket):
             machines = db.get_latest_machines()
             recent_events = db.get_recent_telemetry(limit=20)
             kpi = db.get_kpi_summary()
+            ml_health = db.get_predictive_health_summary()
             await websocket.send_json({
                 "type": "INITIAL_SNAPSHOT",
                 "machines": machines,
                 "events": recent_events,
-                "kpi": kpi
+                "kpi": kpi,
+                "ml_health": ml_health
             })
         except Exception as e:
             logger.error(f"Error sending snapshot: {e}")

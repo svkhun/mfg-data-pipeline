@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
   BarChart, 
   Bar, 
@@ -14,7 +14,11 @@ import {
   SlidersHorizontal, 
   Gauge, 
   Target,
-  Layers 
+  Layers,
+  Trash2,
+  AlertTriangle,
+  CheckCircle2,
+  RefreshCw
 } from 'lucide-react';
 import { OeeTrendChart } from '../components/OeeTrendChart';
 import { HourlyOEE } from '../types';
@@ -23,13 +27,32 @@ import { useLanguage } from '../context/LanguageContext';
 interface AnalyticsPageProps {
   oeeData: HourlyOEE[];
   selectedLine: string;
+  onClearOee?: () => Promise<boolean>;
+  onRefreshOee?: () => void;
 }
 
 export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   oeeData,
   selectedLine,
+  onClearOee,
+  onRefreshOee,
 }) => {
   const { t, lang } = useLanguage();
+  const [isClearModalOpen, setIsClearModalOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearToast, setClearToast] = useState<string | null>(null);
+
+  const handleConfirmClear = async () => {
+    if (!onClearOee) return;
+    setClearing(true);
+    const success = await onClearOee();
+    setClearing(false);
+    setIsClearModalOpen(false);
+    if (success) {
+      setClearToast(t.analytics.clearOeeSuccess);
+      setTimeout(() => setClearToast(null), 5000);
+    }
+  };
 
   // Compute latest hour metrics for each machine
   const latestByMachine = useMemo(() => {
@@ -61,22 +84,55 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   return (
     <div className="space-y-6 max-w-[1750px] mx-auto px-4 lg:px-8 py-6 pb-14">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
         <div>
           <h1 className="text-xl lg:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
             <BarChart3 className="w-6 h-6 text-purple-400" />
             <span>{t.analytics.pageTitle}</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 font-mono mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-400 font-sans mt-0.5">
             {t.analytics.pageSubtitle}
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-slate-300 font-medium">
-            {t.analytics.activeScope} <strong className="text-emerald-400">{selectedLine}</strong>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-slate-300 font-sans text-xs font-medium">
+            {t.analytics.activeScope} <strong className="text-emerald-400 font-mono">{selectedLine}</strong>
           </span>
+
+          {onRefreshOee && (
+            <button
+              onClick={onRefreshOee}
+              title={lang === 'th' ? 'รีเฟรชข้อมูล OEE' : 'Refresh OEE Data'}
+              className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.08] text-slate-400 hover:text-white border border-white/10 flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          )}
+
+          {onClearOee && (
+            <button
+              onClick={() => setIsClearModalOpen(true)}
+              disabled={oeeData.length === 0}
+              title={t.analytics.btnClearOeeData}
+              className="flex items-center gap-1.5 px-3.5 h-8 rounded-full bg-rose-500/10 hover:bg-rose-500/20 active:scale-[0.98] text-rose-300 hover:text-rose-200 border border-rose-500/30 hover:border-rose-500/50 text-xs font-sans font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-[0_0_10px_rgba(244,63,94,0.15)] flex-shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+              <span>{t.analytics.btnClearOeeData}</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Clear Toast Banner */}
+      {clearToast && (
+        <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs font-sans flex items-center justify-between animate-fadeIn shadow-lg">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <span>{clearToast}</span>
+          </div>
+          <button onClick={() => setClearToast(null)} className="font-bold opacity-70 hover:opacity-100 px-1.5">✕</button>
+        </div>
+      )}
 
       {/* Main OEE Trend Chart (Line / Bar / Matrix) */}
       <div className="min-h-[480px]">
@@ -316,6 +372,64 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Confirm Clear OEE Data Modal */}
+      {isClearModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fadeIn">
+          <div className="bg-[#0b101b] border border-white/15 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex-shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-white tracking-tight">
+                  {t.analytics.confirmClearOeeTitle}
+                </h3>
+                <p className="text-xs text-slate-400 font-sans leading-relaxed">
+                  {t.analytics.confirmClearOeeDesc}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-black/50 border border-white/[0.08] text-[11px] text-slate-300 space-y-1.5 font-sans">
+              <div className="flex justify-between">
+                <span className="text-slate-400 font-medium">Target Table:</span>
+                <span className="text-emerald-400 font-mono font-semibold">hourly_production_summary</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400 font-medium">Current OEE Records:</span>
+                <span className="text-rose-400 font-mono font-bold">{oeeData.length} records</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400 font-medium">Data Mart Action:</span>
+                <span className="text-sky-400 font-mono font-semibold">
+                  TRUNCATE & RESTART IDENTITY
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsClearModalOpen(false)}
+                disabled={clearing}
+                className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white text-xs font-sans font-medium transition-all cursor-pointer"
+              >
+                {t.common.close}
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmClear}
+                disabled={clearing}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white text-xs font-sans font-bold shadow-[0_0_20px_rgba(244,63,94,0.4)] transition-all cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>{clearing ? (lang === 'th' ? 'กำลังล้าง...' : 'Clearing...') : t.analytics.btnConfirmClearOee}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

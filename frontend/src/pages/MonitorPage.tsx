@@ -165,9 +165,9 @@ export const MonitorPage: React.FC<MonitorPageProps> = ({
       )}
 
       {viewMode === 'split' && (
-        /* Balanced Split Rail Mode: Left 8 cols (spacious 2-cols ~380px) + Right 4 cols (Stream) */
+        /* Balanced Split Rail Mode: Left 7 cols (2-cols cards) + Right 5 cols (Stream Feed) */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-7">
             <MachineHealthCards
               machines={filteredMachines}
               selectedMachineFilter={selectedMachineFilter}
@@ -179,7 +179,7 @@ export const MonitorPage: React.FC<MonitorPageProps> = ({
             />
           </div>
 
-          <div className="lg:col-span-4 lg:sticky lg:top-16">
+          <div className="lg:col-span-5 lg:sticky lg:top-16">
             <TelemetryTable
               events={events}
               newEventIds={newEventIds}

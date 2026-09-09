@@ -444,10 +444,12 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
       {/* Main Display Area */}
       <div className={chartType === 'split' ? 'w-full' : 'w-full h-[380px] sm:h-[420px] relative'}>
         {chartData.data.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-slate-500 text-xs font-mono py-16">
-            <BarChart2 className="w-8 h-8 mb-2 opacity-40" />
-            <p>{t.analytics.noData}</p>
-            <p className="text-[11px] text-slate-600 mt-1">{t.analytics.noDataSub}</p>
+          <div className="h-full flex flex-col items-center justify-center text-slate-400 text-xs font-sans py-16">
+            <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center mb-3 text-slate-500">
+              <BarChart2 className="w-6 h-6 opacity-70" />
+            </div>
+            <p className="font-bold text-slate-200 text-sm">{t.analytics.noData}</p>
+            <p className="text-xs text-slate-400 mt-1">{t.analytics.noDataSub}</p>
           </div>
         ) : chartType === 'split' ? (
           /* ========================================================================= */

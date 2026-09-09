@@ -21,6 +21,16 @@ export interface MachineHealth {
   defect_units: number;
   cycle_time_sec: number;
   target_cycle_time_sec: number;
+  vibration_rms?: number;
+  vibration_kurtosis?: number;
+  bearing_temp_c?: number;
+  press_force_kn?: number;
+  motor_current_amp?: number;
+  hydraulic_pressure_bar?: number;
+  health_index?: number;
+  defect_probability?: number;
+  risk_level?: string;
+  top_root_cause?: string;
   recent_history?: MachineHistoryItem[];
 }
 
@@ -35,6 +45,24 @@ export interface TelemetryEvent {
   good_units: number;
   defect_units: number;
   cycle_time_sec: number;
+  vibration_rms?: number;
+  vibration_kurtosis?: number;
+  bearing_temp_c?: number;
+  press_force_kn?: number;
+  motor_current_amp?: number;
+  hydraulic_pressure_bar?: number;
+}
+
+export interface MachinePredictiveHealth {
+  line_id: string;
+  machine_id: string;
+  health_index: number;
+  anomaly_score: number;
+  defect_probability: number;
+  risk_level: string;
+  top_root_cause: string;
+  root_cause_impact: number;
+  timestamp?: string;
 }
 
 export interface HourlyOEE {

@@ -154,7 +154,7 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
   return (
     <div className="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col h-full shadow-xl">
       {/* Stream Terminal Header Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3.5 pb-3 border-b border-white/[0.08]">
+      <div className={`flex ${viewMode === 'split' ? 'flex-col gap-3' : 'flex-col sm:flex-row sm:items-center justify-between gap-2.5'} mb-3.5 pb-3 border-b border-white/[0.08]`}>
         <div className="flex items-center space-x-2.5">
           <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
             <Radio className="w-4 h-4 animate-pulse" />
@@ -168,27 +168,29 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                 {filteredEvents.length}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 font-mono">
+            <p className="text-[11px] text-slate-400 font-sans">
               {viewMode === 'split' ? (lang === 'th' ? 'สตรีมย้อนหลังแบบ Sub-second' : 'Real-time WebSocket event feed') : t.monitor.tableSubtitle}
             </p>
           </div>
         </div>
 
         {/* Search, Limit & Export Toolbar */}
-        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 pointer-events-none" />
+        <div className={`flex items-center gap-2 ${viewMode === 'split' ? 'w-full justify-between' : 'flex-wrap sm:flex-nowrap'}`}>
+          <div className={`relative ${viewMode === 'split' ? 'flex-1 min-w-[100px]' : ''}`}>
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
               placeholder={t.monitor.searchPlaceholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="bg-black/50 border border-white/10 rounded-full pl-8 pr-7 h-8 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 w-32 sm:w-40 transition-all"
+              className={`bg-black/50 border border-white/10 rounded-full pl-8 pr-7 h-8 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 ${
+                viewMode === 'split' ? 'w-full' : 'w-32 sm:w-40'
+              } transition-all`}
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute right-2.5 top-1/2 transform -translate-y-1/2 text-slate-500 hover:text-slate-300 cursor-pointer"
+                className="absolute right-2.5 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -198,7 +200,7 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
           <select
             value={displayLimit}
             onChange={(e) => setDisplayLimit(Number(e.target.value))}
-            className="bg-black/50 border border-white/10 rounded-full px-2.5 h-8 text-xs text-slate-300 font-mono focus:outline-none focus:border-emerald-500/60 cursor-pointer"
+            className="bg-black/50 border border-white/10 rounded-full px-2.5 h-8 text-xs text-slate-300 font-mono focus:outline-none focus:border-emerald-500/60 cursor-pointer flex-shrink-0"
           >
             <option value={10}>10</option>
             <option value={25}>25</option>
@@ -217,10 +219,10 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
             onClick={() => setIsClearModalOpen(true)}
             disabled={events.length === 0}
             title={t.monitor.btnClearTelemetry}
-            className="flex items-center gap-1.5 px-3 h-8 rounded-full bg-rose-500/10 hover:bg-rose-500/20 active:scale-[0.98] text-rose-300 hover:text-rose-200 border border-rose-500/30 hover:border-rose-500/50 text-xs font-mono font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-[0_0_10px_rgba(244,63,94,0.15)] flex-shrink-0"
+            className="flex items-center gap-1.5 px-3 h-8 rounded-full bg-rose-500/10 hover:bg-rose-500/20 active:scale-[0.98] text-rose-300 hover:text-rose-200 border border-rose-500/30 hover:border-rose-500/50 text-xs font-sans font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-[0_0_10px_rgba(244,63,94,0.15)] flex-shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-            <span className="hidden sm:inline">{t.monitor.btnClearTelemetry}</span>
+            <span className={viewMode === 'split' ? "hidden xl:inline" : "hidden sm:inline"}>{t.monitor.btnClearTelemetry}</span>
           </button>
         </div>
       </div>
@@ -459,24 +461,26 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                 <h3 className="text-base font-bold text-white tracking-tight">
                   {t.monitor.confirmClearTelemetryTitle}
                 </h3>
-                <p className="text-xs text-slate-400 font-mono leading-relaxed">
+                <p className="text-xs text-slate-400 font-sans leading-relaxed">
                   {t.monitor.confirmClearTelemetryDesc}
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-black/50 border border-white/[0.08] text-[11px] font-mono text-slate-300 space-y-1.5">
+            <div className="p-3.5 rounded-xl bg-black/50 border border-white/[0.08] text-[11px] text-slate-300 space-y-1.5 font-sans">
               <div className="flex justify-between">
-                <span className="text-slate-500">Target Table:</span>
-                <span className="text-emerald-400 font-semibold">machine_telemetry</span>
+                <span className="text-slate-400 font-medium">Target Table:</span>
+                <span className="text-emerald-400 font-mono font-semibold">machine_telemetry</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Current Events:</span>
-                <span className="text-rose-400 font-bold">{events.length} records</span>
+                <span className="text-slate-400 font-medium">Current Events:</span>
+                <span className="text-rose-400 font-mono font-bold">{events.length} records</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Sequence Action:</span>
-                <span className="text-sky-400 font-semibold">RESTART IDENTITY (เริ่มใหม่ที่ ID #1)</span>
+                <span className="text-slate-400 font-medium">Sequence Action:</span>
+                <span className="text-sky-400 font-mono font-semibold">
+                  {lang === 'th' ? 'RESTART IDENTITY (เริ่มใหม่ที่ ID #1)' : 'RESTART IDENTITY (Reset to ID #1)'}
+                </span>
               </div>
             </div>
 
@@ -485,7 +489,7 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                 type="button"
                 onClick={() => setIsClearModalOpen(false)}
                 disabled={clearing}
-                className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white text-xs font-mono font-medium transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white text-xs font-sans font-medium transition-all cursor-pointer"
               >
                 {t.common.close}
               </button>
@@ -493,7 +497,7 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                 type="button"
                 onClick={handleClearFeed}
                 disabled={clearing}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white text-xs font-mono font-bold shadow-[0_0_20px_rgba(244,63,94,0.4)] transition-all cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white text-xs font-sans font-bold shadow-[0_0_20px_rgba(244,63,94,0.4)] transition-all cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>{clearing ? (lang === 'th' ? 'กำลังล้าง...' : 'Clearing...') : t.monitor.btnConfirmClearTelemetry}</span>

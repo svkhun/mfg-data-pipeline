@@ -77,6 +77,22 @@ const AppContent: React.FC = () => {
     }
   };
 
+  // Clear aggregated OEE Data Mart
+  const handleClearOee = async () => {
+    try {
+      const res = await fetch('/api/oee', { method: 'DELETE' });
+      if (res.ok) {
+        setOeeData([]);
+        audioAlert.playAlarm('success');
+        fetchAllData();
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+
   // WebSocket Connection Management
   useEffect(() => {
     fetchAllData();
@@ -148,6 +164,9 @@ const AppContent: React.FC = () => {
               setEvents([]);
               setNewEventIds(new Set());
               setActiveUpdateKeys(new Set());
+              fetchAllData();
+            } else if (payload.type === 'OEE_CLEARED') {
+              setOeeData([]);
               fetchAllData();
             }
           } catch (e) {
@@ -235,6 +254,8 @@ const AppContent: React.FC = () => {
               <AnalyticsPage
                 oeeData={oeeData}
                 selectedLine={selectedLine}
+                onClearOee={handleClearOee}
+                onRefreshOee={() => fetchAllData()}
               />
             }
           />

@@ -21,6 +21,9 @@ services:
       DB_URI: "postgresql+psycopg2://mfg_user:mfg_password@postgres:5432/manufacturing_db"
     ports:
       - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./ml:/ml
     depends_on:
       - postgres
 
@@ -43,6 +46,8 @@ services:
       DB_URI: "postgresql+psycopg2://mfg_user:mfg_password@postgres:5432/manufacturing_db"
     ports:
       - "8501:8501"
+    volumes:
+      - ./dashboard.py:/app/dashboard.py
     depends_on:
       - postgres
 
