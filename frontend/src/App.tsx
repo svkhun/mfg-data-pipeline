@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
+import { Info, AlertTriangle } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
 import { MonitorPage } from './pages/MonitorPage';
@@ -10,20 +11,22 @@ import { audioAlert } from './utils/audioAlert';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 
 const AppContent: React.FC = () => {
-  const { t } = useLanguage();
+  const { lang } = useLanguage();
+  const { pathname, hash } = useLocation();
+  const [apiStatus, setApiStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [machines, setMachines] = useState<MachineHealth[]>([]);
   const [events, setEvents] = useState<TelemetryEvent[]>([]);
   const [newEventIds, setNewEventIds] = useState<Set<number>>(new Set());
   const [activeUpdateKeys, setActiveUpdateKeys] = useState<Set<string>>(new Set());
   const [hoveredMachine, setHoveredMachine] = useState<string | null>(null);
-  
+
   const [oeeData, setOeeData] = useState<HourlyOEE[]>([]);
   const [kpi, setKpi] = useState<KPISummary | null>(null);
 
   const [wsConnected, setWsConnected] = useState<boolean>(false);
   const [selectedLine, setSelectedLine] = useState<string>('ALL');
   const [selectedMachineFilter, setSelectedMachineFilter] = useState<string | null>(null);
-  
+
   const [isAlertDismissed, setIsAlertDismissed] = useState<boolean>(false);
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -43,14 +46,26 @@ const AppContent: React.FC = () => {
         fetch(`/api/kpi/summary${lineParam}`)
       ]);
 
+      if (![mRes, eRes, oRes, kRes].every(res => res.ok)) throw new Error('Dashboard API unavailable');
+
       if (mRes.ok) setMachines(await mRes.json());
       if (eRes.ok) setEvents(await eRes.json());
       if (oRes.ok) setOeeData(await oRes.json());
       if (kRes.ok) setKpi(await kRes.json());
+      setApiStatus('ready');
     } catch (err) {
+      setApiStatus('error');
       console.warn("Error fetching dashboard data:", err);
     }
   }, [selectedLine]);
+
+  useEffect(() => {
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash]);
 
   // When line filter changes, refresh scoped data immediately
   const handleSelectLine = (line: string) => {
@@ -119,11 +134,11 @@ const AppContent: React.FC = () => {
           if (!isMounted) return;
           try {
             const payload = JSON.parse(messageEvent.data);
-            
+
             if (payload.type === 'INITIAL_SNAPSHOT') {
               if (payload.machines) setMachines(payload.machines);
               if (payload.events) setEvents(payload.events);
-              if (payload.kpi) setKpi(payload.kpi);
+              if (payload.kpi && selectedLine === 'ALL') setKpi(payload.kpi);
             } else if (payload.type === 'NEW_TELEMETRY') {
               const newItems: TelemetryEvent[] = payload.events || [];
               if (newItems.length > 0) {
@@ -212,9 +227,8 @@ const AppContent: React.FC = () => {
   }, [fetchAllData, selectedLine]);
 
   return (
-    <div className="min-h-screen bg-[#050811] text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-white relative">
-      {/* Ambient Radial Lighting Glow */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[500px] bg-gradient-to-b from-emerald-500/[0.08] via-teal-500/[0.04] to-transparent blur-[140px] pointer-events-none -z-10" />
+    <div className="plant-shell min-h-screen text-slate-800 flex flex-col font-sans relative">
+      <a href="#main-content" className="skip-link">{lang === 'th' ? 'ข้ามไปเนื้อหา' : 'Skip to content'}</a>
 
       {/* Top Navbar */}
       <Navbar
@@ -225,9 +239,11 @@ const AppContent: React.FC = () => {
       />
 
       {/* Main Routed Content Area */}
-      <main className="flex-1 w-full pb-12">
+      <main id="main-content" className="flex-1 w-full pb-12" tabIndex={-1}>
+        <div className="environment-strip"><Info size={14} /><span>{lang === 'th' ? 'พื้นที่สาธิต • ข้อมูลจำลอง • Simulator และตัวตรวจจับยังรันบนเครื่อง' : 'Demo workspace • Synthetic data • Simulator and detection still run locally'}</span></div>
+        {apiStatus !== 'ready' && <div className={`connection-notice ${apiStatus === 'error' ? 'is-error' : ''}`} role="status"><AlertTriangle size={17} /><span>{apiStatus === 'loading' ? (lang === 'th' ? 'กำลังเชื่อมต่อ API เพื่อโหลดข้อมูล…' : 'Connecting to the API…') : (lang === 'th' ? 'โหลดข้อมูลจาก API ไม่สำเร็จ ตรวจสอบ backend และฐานข้อมูล หากมีข้อมูลเดิมบนหน้าจอ ข้อมูลนั้นอาจไม่เป็นปัจจุบัน' : 'Could not load API data. Check the backend and database. Previously displayed data may be stale.')}</span><Link to="/#start-guide">{lang === 'th' ? 'วิธีเริ่มต้น' : 'Setup guide'}</Link><button onClick={() => fetchAllData()}>{lang === 'th' ? 'ลองอีกครั้ง' : 'Retry'}</button></div>}
         <Routes>
-          <Route path="/" element={<HomePage kpi={kpi} />} />
+          <Route path="/" element={<HomePage kpi={kpi} machines={machines} selectedLine={selectedLine} />} />
           <Route
             path="/monitor"
             element={
@@ -272,16 +288,9 @@ const AppContent: React.FC = () => {
         </Routes>
       </main>
 
-      {/* 21st.dev Style Dark Footer */}
-      <footer className="border-t border-white/[0.08] bg-[#050811]/90 backdrop-blur-xl px-6 py-4 text-xs font-mono text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
-        <div className="flex items-center space-x-3">
-          <span className="font-semibold text-slate-300">{t.footer.appName}</span>
-          <span>•</span>
-          <span className="text-emerald-400 font-medium">{t.footer.techStack}</span>
-        </div>
-        <div className="text-slate-500 text-[11px]">
-          {t.footer.dbStatus}
-        </div>
+      <footer className="plant-footer">
+        <span>MfgPulse / {lang === 'th' ? 'ระบบติดตามการผลิต' : 'Production monitoring'}</span>
+        <span>{lang === 'th' ? 'ต้นแบบสำหรับข้อมูลสายการผลิตจำลอง' : 'Prototype for simulated manufacturing data'}</span>
       </footer>
     </div>
   );

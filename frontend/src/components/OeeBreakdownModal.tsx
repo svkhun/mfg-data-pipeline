@@ -1,13 +1,13 @@
 import React from 'react';
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Legend, 
-  ResponsiveContainer 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer
 } from 'recharts';
 import { X, SlidersHorizontal, Info } from 'lucide-react';
 import { HourlyOEE } from '../types';
@@ -47,24 +47,24 @@ export const OeeBreakdownModal: React.FC<OeeBreakdownModalProps> = ({
   }));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-industrial-900 border border-industrial-700 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+      <div className="bg-[#f4f6f9] border border-slate-300 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-industrial-800 flex items-center justify-between bg-industrial-950">
+        <div className="px-6 py-4 border-b border-slate-300 flex items-center justify-between bg-[#edf1f6]">
           <div className="flex items-center space-x-2.5">
-            <SlidersHorizontal className="w-5 h-5 text-blue-400" />
+            <SlidersHorizontal className="w-5 h-5 text-blue-700" />
             <div>
-              <h2 className="text-lg font-bold text-white tracking-tight">
+              <h2 className="text-lg font-semibold text-slate-900 tracking-tight">
                 OEE Pillar Breakdown Analysis (A / P / Q)
               </h2>
-              <p className="text-xs text-slate-400 font-mono">
+              <p className="text-sm text-slate-600 font-sans">
                 Comparative evaluation of Availability, Performance, and Quality across machines
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-industrial-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -73,12 +73,12 @@ export const OeeBreakdownModal: React.FC<OeeBreakdownModalProps> = ({
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto space-y-6">
           {/* Information box */}
-          <div className="p-3 rounded-lg bg-blue-950/30 border border-blue-500/30 text-xs text-blue-200 flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-sm text-blue-700 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-blue-700 flex-shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold text-white">Mathematical Principles: </span>
-              Availability measures lost production time due to unplanned breakdowns. 
-              Performance measures production speed relative to ideal cycle time. 
+              <span className="font-semibold text-slate-900">Mathematical Principles: </span>
+              Availability measures lost production time due to unplanned breakdowns.
+              Performance measures production speed relative to ideal cycle time.
               Quality measures the proportion of good units without defects.
             </div>
           </div>
@@ -87,33 +87,33 @@ export const OeeBreakdownModal: React.FC<OeeBreakdownModalProps> = ({
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 25 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1f293d" vertical={false} />
-                <XAxis 
-                  dataKey="name" 
-                  stroke="#94a3b8" 
-                  fontSize={11} 
-                  angle={-15} 
-                  textAnchor="end" 
+                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  stroke="#94a3b8"
+                  fontSize={12}
+                  angle={-15}
+                  textAnchor="end"
                   interval={0}
                 />
-                <YAxis domain={[0, 100]} stroke="#94a3b8" fontSize={11} tickFormatter={(v) => `${v}%`} />
+                <YAxis domain={[0, 100]} stroke="#94a3b8" fontSize={12} tickFormatter={(v) => `${v}%`} />
                 <Tooltip
                   content={({ active, payload, label }) => {
                     if (!active || !payload || !payload.length) return null;
                     const item = chartData.find(d => d.name === label);
                     return (
-                      <div className="bg-industrial-950 border border-industrial-700 rounded-lg p-3 text-xs font-mono shadow-xl">
-                        <p className="font-bold text-white border-b border-industrial-800 pb-1 mb-2">{label}</p>
+                      <div className="bg-[#f4f6f9] border border-slate-300 rounded-lg p-3 text-sm font-sans shadow-xl">
+                        <p className="font-semibold text-slate-900 border-b border-slate-300 pb-1 mb-2">{label}</p>
                         <div className="space-y-1">
                           {payload.map((p: any, idx: number) => (
                             <div key={idx} className="flex justify-between gap-4" style={{ color: p.color }}>
                               <span>{p.name}:</span>
-                              <span className="font-bold">{Number(p.value).toFixed(1)}%</span>
+                              <span className="font-semibold">{Number(p.value).toFixed(1)}%</span>
                             </div>
                           ))}
                         </div>
                         {item && (
-                          <div className="mt-2 pt-2 border-t border-industrial-800 text-[11px] text-slate-400 space-y-0.5">
+                          <div className="mt-2 pt-2 border-t border-slate-200 text-sm text-slate-600 space-y-0.5">
                             <div>Produced: {item.produced} units (Good: {item.good}, Defect: {item.defects})</div>
                             <div>Unplanned Downtime: {item.downtime}s</div>
                           </div>
@@ -123,10 +123,10 @@ export const OeeBreakdownModal: React.FC<OeeBreakdownModalProps> = ({
                   }}
                 />
                 <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px', fontFamily: 'JetBrains Mono' }} />
-                <Bar dataKey="Availability" fill="#38bdf8" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Performance" fill="#a78bfa" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Quality" fill="#34d399" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="OEE" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Availability" fill="#0369a1" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Performance" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Quality" fill="#075985" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="OEE" fill="#0c4a6e" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -134,27 +134,27 @@ export const OeeBreakdownModal: React.FC<OeeBreakdownModalProps> = ({
           {/* Machine Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {chartData.map((m) => (
-              <div key={m.name} className="p-3 rounded-lg border border-industrial-800 bg-industrial-950 text-xs font-mono">
-                <div className="flex justify-between items-center mb-2 pb-1.5 border-b border-industrial-850">
-                  <span className="font-bold text-white">{m.name}</span>
-                  <span className={`font-bold px-1.5 py-0.5 rounded text-[11px] ${
-                    m.OEE >= 85 ? 'bg-emerald-500/20 text-emerald-300' : m.OEE >= 60 ? 'bg-amber-500/20 text-amber-300' : 'bg-red-500/20 text-red-300'
+              <div key={m.name} className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-sm font-sans">
+                <div className="flex justify-between items-center mb-2 pb-1.5 border-b border-slate-200">
+                  <span className="font-semibold text-slate-900">{m.name}</span>
+                  <span className={`font-semibold px-1.5 py-0.5 rounded text-sm ${
+                    m.OEE >= 85 ? 'bg-slate-50 text-blue-700' : m.OEE >= 60 ? 'bg-slate-50 text-blue-700' : 'bg-red-50 text-red-700'
                   }`}>
                     OEE {m.OEE.toFixed(1)}%
                   </span>
                 </div>
-                <div className="space-y-1 text-slate-300">
+                <div className="space-y-1 text-slate-600">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Availability:</span>
-                    <span className="font-semibold text-sky-400">{m.Availability.toFixed(1)}%</span>
+                    <span className="text-slate-600">Availability:</span>
+                    <span className="font-semibold text-blue-700">{m.Availability.toFixed(1)}%</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Performance:</span>
-                    <span className="font-semibold text-purple-400">{m.Performance.toFixed(1)}%</span>
+                    <span className="text-slate-600">Performance:</span>
+                    <span className="font-semibold text-blue-700">{m.Performance.toFixed(1)}%</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Quality:</span>
-                    <span className="font-semibold text-emerald-400">{m.Quality.toFixed(1)}%</span>
+                    <span className="text-slate-600">Quality:</span>
+                    <span className="font-semibold text-blue-700">{m.Quality.toFixed(1)}%</span>
                   </div>
                 </div>
               </div>
@@ -163,10 +163,10 @@ export const OeeBreakdownModal: React.FC<OeeBreakdownModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3 border-t border-industrial-800 bg-industrial-950 flex justify-end">
+        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold bg-industrial-800 hover:bg-industrial-700 text-white rounded-lg transition-colors"
+            className="px-4 py-1.5 text-sm font-semibold bg-slate-50 hover:bg-slate-50 text-slate-900 rounded-lg transition-colors"
           >
             Close
           </button>

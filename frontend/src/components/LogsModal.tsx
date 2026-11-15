@@ -35,16 +35,16 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-industrial-900 border border-industrial-700 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-industrial-800 flex items-center justify-between bg-industrial-950">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+      <div className="bg-[#f4f6f9] border border-slate-300 rounded-xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-300 flex items-center justify-between bg-[#edf1f6]">
           <div className="flex items-center space-x-2.5">
-            <FileText className="w-5 h-5 text-purple-400" />
+            <FileText className="w-5 h-5 text-blue-700" />
             <div>
-              <h2 className="text-lg font-bold text-white tracking-tight">
+              <h2 className="text-lg font-semibold text-slate-900 tracking-tight">
                 Batch ETL Pipeline Execution Logs
               </h2>
-              <p className="text-xs text-slate-400 font-mono">
+              <p className="text-sm text-slate-600 font-sans">
                 Audit trail from database table `pipeline_execution_logs`
               </p>
             </div>
@@ -53,20 +53,20 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
             <button
               onClick={fetchLogs}
               disabled={loading}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-industrial-800 transition-colors"
+              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-industrial-800 transition-colors"
+              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        <div className="p-6 overflow-y-auto flex-1 font-mono text-xs">
+        <div className="p-6 overflow-y-auto flex-1 font-sans text-sm">
           {logs.length === 0 ? (
             <div className="text-center py-10 text-slate-500 italic">
               No execution logs recorded yet.
@@ -76,17 +76,17 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
               {logs.map((log) => (
                 <div
                   key={log.log_id}
-                  className="p-3 rounded-lg border border-industrial-800 bg-industrial-950 flex flex-col gap-1.5"
+                  className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex flex-col gap-1.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-200">
+                    <span className="font-semibold text-slate-800">
                       #{log.log_id} - {log.pipeline_name}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold ${
                         log.status === 'SUCCESS'
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                          : 'bg-red-500/20 text-red-300 border border-red-500/40'
+                          ? 'bg-slate-50 text-blue-700 border border-slate-200'
+                          : 'bg-red-50 text-red-700 border border-red-500/40'
                       }`}
                     >
                       {log.status === 'SUCCESS' ? (
@@ -97,15 +97,15 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
                       {log.status}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-4 text-slate-400 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-4 text-slate-600 text-sm">
                     <span>Start: {new Date(log.start_time).toLocaleString()}</span>
                     {log.end_time && <span>End: {new Date(log.end_time).toLocaleTimeString()}</span>}
-                    <span className="text-emerald-400 font-semibold">
+                    <span className="text-blue-700 font-semibold">
                       Rows Upserted: {log.rows_processed}
                     </span>
                   </div>
                   {log.error_message && (
-                    <div className="mt-1 p-2 rounded bg-red-950/40 border border-red-500/30 text-red-300 text-[11px] overflow-x-auto">
+                    <div className="mt-1 p-2 rounded bg-red-50 border border-red-500/30 text-red-700 text-sm overflow-x-auto">
                       {log.error_message}
                     </div>
                   )}
@@ -115,10 +115,10 @@ export const LogsModal: React.FC<LogsModalProps> = ({ isOpen, onClose }) => {
           )}
         </div>
 
-        <div className="px-6 py-3 border-t border-industrial-800 bg-industrial-950 flex justify-end">
+        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold bg-industrial-800 hover:bg-industrial-700 text-white rounded-lg transition-colors"
+            className="px-4 py-1.5 text-sm font-semibold bg-slate-50 hover:bg-slate-50 text-slate-900 rounded-lg transition-colors"
           >
             Close
           </button>

@@ -8,10 +8,22 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', '"IBM Plex Sans Thai"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"IBM Plex Sans Thai"', '"Segoe UI"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
+        blue: {
+          50: '#f1f4f7',
+          100: '#e6edf3',
+          200: '#d2dfe9',
+          300: '#a9bfd1',
+          400: '#829fb8',
+          500: '#577e9f',
+          600: '#345b7e',
+          700: '#2f506e',
+          800: '#30485e',
+          900: '#263b4e',
+        },
         industrial: {
           950: '#070b12',
           900: '#0d131f',
@@ -28,21 +40,6 @@ export default {
           idle: '#64748b'
         }
       },
-      animation: {
-        'pulse-fast': 'pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'glow-green': 'glowGreen 2s ease-in-out infinite alternate',
-        'glow-red': 'glowRed 1.2s ease-in-out infinite alternate',
-      },
-      keyframes: {
-        glowGreen: {
-          '0%': { boxShadow: '0 0 5px rgba(16, 185, 129, 0.2)' },
-          '100%': { boxShadow: '0 0 20px rgba(16, 185, 129, 0.6)' },
-        },
-        glowRed: {
-          '0%': { boxShadow: '0 0 5px rgba(239, 68, 68, 0.4)' },
-          '100%': { boxShadow: '0 0 25px rgba(239, 68, 68, 0.9)' },
-        }
-      }
     },
   },
   plugins: [],

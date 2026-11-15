@@ -1,5 +1,7 @@
 # Industrial IoT, OEE & Predictive Data Science Manufacturing Platform
 
+> **เริ่มใช้งานอีกครั้ง (อัปเดต UX 5 พ.ย. 2026):** ดู [คู่มือรัน local ภาษาไทย](docs/RUN_LOCAL_TH.md) สำหรับลำดับสร้างตาราง เปิดเว็บ และรัน simulator/monitor แบบครบถ้วน และ [แผนเตรียม Render](docs/RENDER_PREPARATION_TH.md) สำหรับงานระยะถัดไป เอกสารสองฉบับนี้ใช้แทนคำสั่ง Quick Start รุ่นเก่าด้านล่าง ปัจจุบันเป็นต้นแบบข้อมูลจำลอง การปรับรอบนี้เป็น UX/UI และเอกสาร ยังไม่มีการ deploy หรือเพิ่มปุ่มเริ่ม/หยุด simulator บนเว็บ
+
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
