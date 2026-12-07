@@ -14,8 +14,8 @@ export const KpiOverview: React.FC<{ kpi: KPISummary | null }> = ({ kpi }) => {
     { title: th ? 'เวลาหยุดฉุกเฉินสะสม' : 'Recorded unplanned downtime', value: downtime >= 3600 ? `${(downtime / 3600).toFixed(1)} ${th ? 'ชม.' : 'hr'}` : `${(downtime / 60).toFixed(1)} ${th ? 'นาที' : 'min'}`, note: th ? 'รวมจากข้อมูลเหตุการณ์ที่บันทึก' : 'Total from recorded events' },
   ];
   return (
-    <section aria-label={th ? 'ข้อมูลสรุปเครื่องจักร' : 'Machine data summary'} className="overview-stats">
-      {items.map(({ title, value, note }) => <div className="overview-stat" key={title}><div>{title}</div><strong>{value}</strong><small>{note}</small></div>)}
-    </section>
+    <dl aria-label={th ? 'ข้อมูลสรุปเครื่องจักร' : 'Machine data summary'} className="output-totals">
+      {items.map(({ title, value, note }) => <div key={title}><dt>{title}</dt><dd>{value}</dd><dd className="total-note">{note}</dd></div>)}
+    </dl>
   );
 };

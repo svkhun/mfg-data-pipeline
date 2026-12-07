@@ -122,11 +122,11 @@ export const OeeBreakdownModal: React.FC<OeeBreakdownModalProps> = ({
                     );
                   }}
                 />
-                <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px', fontFamily: 'JetBrains Mono' }} />
-                <Bar dataKey="Availability" fill="#0369a1" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Performance" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Quality" fill="#075985" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="OEE" fill="#0c4a6e" radius={[4, 4, 0, 0]} />
+                <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px', fontFamily: 'var(--ui-face)' }} />
+                <Bar dataKey="Availability" fill="var(--metric-availability)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Performance" fill="var(--metric-performance)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Quality" fill="var(--metric-quality)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="OEE" fill="var(--metric-oee)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

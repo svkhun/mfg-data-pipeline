@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Copy, Terminal, ArrowUpRight } from 'lucide-react';
+import { Check, Copy, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -19,8 +19,8 @@ export const StartupGuide: React.FC = () => {
     catch { setCopyState({ command, ok: false }); }
   };
   return (
-    <section id="start-guide" className="guide-panel scroll-mt-24">
-      <div className="section-heading"><div><h2>{th ? 'วิธีเริ่มต้นใช้งาน' : 'Getting started'}</h2><p>{th ? 'ขั้นตอนสำหรับผู้เริ่มใช้ระบบสาธิต' : 'Steps for using the demonstration system.'}</p></div><Terminal size={21} className="text-blue-700" /></div>
+    <section id="start-guide" className="guide-panel">
+      <div className="section-heading"><div><h2>{th ? 'วิธีเริ่มต้นใช้งาน' : 'Getting started'}</h2><p>{th ? 'ขั้นตอนสำหรับผู้เริ่มใช้ระบบสาธิต' : 'Steps for using the demonstration system.'}</p></div></div>
       <div className="guide-steps">
         {[
           [th ? 'เปิดระบบในเครื่อง' : 'Start locally', th ? 'เปิด Docker Desktop แล้วเริ่มฐานข้อมูล API และหน้าเว็บ' : 'Open Docker Desktop, then start the database, API and frontend.'],

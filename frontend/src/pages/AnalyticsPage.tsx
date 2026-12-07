@@ -11,7 +11,6 @@ import {
 } from 'recharts';
 import {
   BarChart3,
-  SlidersHorizontal,
   Gauge,
   Target,
   Layers,
@@ -20,6 +19,7 @@ import {
   CheckCircle2,
   RefreshCw
 } from 'lucide-react';
+import { oeeBandClass } from '../utils/oeeBandClass';
 import { OeeTrendChart } from '../components/OeeTrendChart';
 import { HourlyOEE } from '../types';
 import { useLanguage } from '../context/LanguageContext';
@@ -83,13 +83,11 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   }, [latestByMachine]);
 
   return (
-    <div className="space-y-6 max-w-[1750px] mx-auto px-4 lg:px-8 py-6 pb-14">
-      {latestByMachine.length === 0 && <div className="operations-notice"><BarChart3 size={22} /><div><strong>{lang === 'th' ? 'ยังไม่มีผล OEE สำหรับสายการผลิตที่เลือก' : 'No OEE results for the selected scope'}</strong><p>{lang === 'th' ? 'เมื่อมีข้อมูลแล้ว ให้คำนวณ OEE ในหน้าจัดการข้อมูล หรือสร้างประวัติจำลอง 8 ชั่วโมงเพื่อสำรวจกราฟ' : 'Calculate OEE in Data operations once telemetry is available, or seed 8 hours of demo history to explore the charts.'}</p></div><Link to="/operations">{lang === 'th' ? 'จัดการข้อมูล' : 'Data operations'}</Link></div>}
+    <div className="workspace-page space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="workspace-title">
         <div>
           <h1 className="text-xl lg:text-2xl font-semibold text-slate-900 tracking-tight flex items-center gap-2">
-            <BarChart3 className="w-6 h-6 text-blue-700" />
             <span>{t.analytics.pageTitle}</span>
           </h1>
           <p className="text-sm sm:text-sm text-slate-600 font-sans mt-0.5">
@@ -125,6 +123,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         </div>
       </div>
 
+      {latestByMachine.length === 0 && <div className="operations-notice"><BarChart3 size={22} /><div><strong>{lang === 'th' ? 'ยังไม่มีผล OEE สำหรับสายการผลิตที่เลือก' : 'No OEE results for the selected scope'}</strong><p>{lang === 'th' ? 'เมื่อมีข้อมูลแล้ว ให้คำนวณ OEE ในหน้าจัดการข้อมูล หรือสร้างประวัติจำลอง 8 ชั่วโมงเพื่อสำรวจกราฟ' : 'Calculate OEE in Data operations once telemetry is available, or seed 8 hours of demo history to explore the charts.'}</p></div><Link to="/operations">{lang === 'th' ? 'จัดการข้อมูล' : 'Data operations'}</Link></div>}
+
       {/* Clear Toast Banner */}
       {clearToast && (
         <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-blue-700 text-sm font-sans flex items-center justify-between  shadow-none">
@@ -145,9 +145,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       <div className="glass-panel rounded-lg p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-lg bg-[#e2e8f0] border border-slate-300 text-blue-900 shadow-xs">
-              <SlidersHorizontal className="w-5 h-5" />
-            </div>
             <div>
               <h2 className="text-base font-semibold text-slate-900 tracking-tight">
                 {t.analytics.pillarSectionTitle}
@@ -204,11 +201,11 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                     );
                   }}
                 />
-                <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px', fontFamily: 'JetBrains Mono' }} />
-                <Bar dataKey="Availability" name={lang === 'th' ? 'ความพร้อม (A)' : 'Availability'} fill="#0369a1" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Performance" name={lang === 'th' ? 'ประสิทธิภาพ (P)' : 'Performance'} fill="#1e40af" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Quality" name={lang === 'th' ? 'คุณภาพ (Q)' : 'Quality'} fill="#075985" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="OEE" name="OEE" fill="#0284c7" radius={[3, 3, 0, 0]} />
+                <Legend verticalAlign="top" height={46} wrapperStyle={{ fontSize: '13px' }} />
+                <Bar dataKey="Availability" name={lang === 'th' ? 'ความพร้อม (A)' : 'Availability'} fill="var(--metric-availability)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Performance" name={lang === 'th' ? 'ประสิทธิภาพ (P)' : 'Performance'} fill="var(--metric-performance)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Quality" name={lang === 'th' ? 'คุณภาพ (Q)' : 'Quality'} fill="var(--metric-quality)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="OEE" name="OEE" fill="var(--metric-oee)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -244,13 +241,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         </span>
                       )}
                     </div>
-                    <span className={`font-semibold px-2 py-0.5 rounded-md text-sm ${
-                      m.OEE >= 85
-                        ? 'bg-slate-50 text-blue-700 border border-slate-200 shadow-none'
-                        : m.OEE >= 60
-                          ? 'bg-slate-50 text-blue-700 border border-slate-200'
-                          : 'bg-red-50 text-red-700 border border-red-500/40'
-                    }`}>
+                    <span className={`font-semibold px-2 py-0.5 rounded-md border text-sm ${oeeBandClass(m.OEE)}`}>
                       OEE {m.OEE.toFixed(1)}%
                     </span>
                   </div>
@@ -264,7 +255,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       </div>
                       <div className="w-full bg-slate-50 rounded-full h-1.5 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-blue-700 transition-all duration-500"
+                          className="h-full rounded-full bg-[var(--metric-availability)] transition-all duration-500"
                           style={{ width: `${Math.min(100, Math.max(0, m.Availability))}%` }}
                         />
                       </div>
@@ -277,7 +268,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       </div>
                       <div className="w-full bg-slate-50 rounded-full h-1.5 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-blue-700 transition-all duration-500"
+                          className="h-full rounded-full bg-[var(--metric-performance)] transition-all duration-500"
                           style={{ width: `${Math.min(100, Math.max(0, m.Performance))}%` }}
                         />
                       </div>
@@ -290,7 +281,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       </div>
                       <div className="w-full bg-slate-50 rounded-full h-1.5 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-blue-700 transition-all duration-500"
+                          className="h-full rounded-full bg-[var(--metric-quality)] transition-all duration-500"
                           style={{ width: `${Math.min(100, Math.max(0, m.Quality))}%` }}
                         />
                       </div>

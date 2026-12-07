@@ -26,6 +26,7 @@ import {
   ArrowDownRight
 } from 'lucide-react';
 import { HourlyOEE } from '../types';
+import { oeeBandClass } from '../utils/oeeBandClass';
 import { useLanguage } from '../context/LanguageContext';
 
 interface OeeTrendChartProps {
@@ -35,19 +36,19 @@ interface OeeTrendChartProps {
 
 // Muted colors identify machine types; solid and dashed lines identify production lines.
 const SERIES_CONFIG: Record<string, { color: string; dash: string; label: string; shortLabel: string }> = {
-  'LINE_01 | CNC_A':     { color: '#345b7e', dash: '0',   label: 'L1 CNC_A ',     shortLabel: 'L1 CNC_A' },
-  'LINE_01 | CNC_B':     { color: '#52796f', dash: '0',   label: 'L1 CNC_B ',    shortLabel: 'L1 CNC_B' },
-  'LINE_01 | ROBOT_ARM': { color: '#8a6945', dash: '0',   label: 'L1 Robot ', shortLabel: 'L1 Robot' },
-  'LINE_02 | CNC_A':     { color: '#345b7e', dash: '4 4', label: 'L2 CNC_A ',   shortLabel: 'L2 CNC_A' },
-  'LINE_02 | CNC_B':     { color: '#52796f', dash: '4 4', label: 'L2 CNC_B ',  shortLabel: 'L2 CNC_B' },
-  'LINE_02 | ROBOT_ARM': { color: '#8a6945', dash: '4 4', label: 'L2 Robot ',    shortLabel: 'L2 Robot' },
+  'LINE_01 | CNC_A':     { color: '#0b67a4', dash: '0',   label: 'L1 CNC_A ',     shortLabel: 'L1 CNC_A' },
+  'LINE_01 | CNC_B':     { color: '#087882', dash: '0',   label: 'L1 CNC_B ',    shortLabel: 'L1 CNC_B' },
+  'LINE_01 | ROBOT_ARM': { color: '#555c70', dash: '0',   label: 'L1 Robot ', shortLabel: 'L1 Robot' },
+  'LINE_02 | CNC_A':     { color: '#0b67a4', dash: '4 4', label: 'L2 CNC_A ',   shortLabel: 'L2 CNC_A' },
+  'LINE_02 | CNC_B':     { color: '#087882', dash: '4 4', label: 'L2 CNC_B ',  shortLabel: 'L2 CNC_B' },
+  'LINE_02 | ROBOT_ARM': { color: '#555c70', dash: '4 4', label: 'L2 Robot ',    shortLabel: 'L2 Robot' },
   // Scoped machine keys when single line selected
-  'CNC_A':               { color: '#345b7e', dash: '0',   label: 'CNC_A',              shortLabel: 'CNC_A' },
-  'CNC_B':               { color: '#52796f', dash: '0',   label: 'CNC_B',              shortLabel: 'CNC_B' },
-  'ROBOT_ARM':           { color: '#8a6945', dash: '0',   label: 'ROBOT_ARM',          shortLabel: 'Robot' },
+  'CNC_A':               { color: '#0b67a4', dash: '0',   label: 'CNC_A',              shortLabel: 'CNC_A' },
+  'CNC_B':               { color: '#087882', dash: '0',   label: 'CNC_B',              shortLabel: 'CNC_B' },
+  'ROBOT_ARM':           { color: '#555c70', dash: '0',   label: 'ROBOT_ARM',          shortLabel: 'Robot' },
 };
 
-const FALLBACK_PALETTE = ['#345b7e', '#52796f', '#8a6945', '#345b7e', '#52796f', '#8a6945', '#6b7280'];
+const FALLBACK_PALETTE = ['#0b67a4', '#087882', '#555c70', '#0b67a4', '#087882', '#555c70', '#6b7280'];
 
 export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
   oeeData,
@@ -181,7 +182,7 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
       const avgVal = values.length > 0 ? Number((values.reduce((a, b) => a + b, 0) / values.length).toFixed(1)) : 0;
       const minVal = values.length > 0 ? Math.min(...values) : 0;
       const maxVal = values.length > 0 ? Math.max(...values) : 0;
-      const conf = SERIES_CONFIG[card.key] || { color: '#345b7e', dash: '0', label: card.key, shortLabel: card.key };
+      const conf = SERIES_CONFIG[card.key] || { color: '#0b67a4', dash: '0', label: card.key, shortLabel: card.key };
 
       return {
         ...card,
@@ -223,27 +224,17 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
     return { hours, machines, lookup };
   }, [chartData.rawFiltered, chartType, selectedLine, activeMetric]);
 
-  const getCellColor = (val: number | undefined) => {
-    if (val === undefined) return 'bg-[#eaedf2] text-slate-600';
-    if (val >= 85) return 'bg-[#e2e9f2] border-slate-300 text-blue-900 font-semibold shadow-xs';
-    if (val >= 60) return 'bg-[#e8edf4] border-slate-300 text-blue-800 font-semibold shadow-xs';
-    return 'bg-red-100/80 border-red-300 text-red-700 font-semibold shadow-xs';
-  };
-
   return (
     <div className="glass-panel rounded-lg p-5 sm:p-6 flex flex-col h-full">
       {/* Chart Header & Controls */}
       <div className="flex flex-col 2xl:flex-row 2xl:items-start justify-between gap-4 mb-4">
         <div className="flex items-center space-x-2.5">
-          <div className="p-2 rounded-lg bg-[#e2e8f0] border border-slate-300 text-blue-900 shadow-xs">
-            {chartType === 'split' ? <LayoutGrid className="w-5 h-5" /> : <TrendingUp className="w-5 h-5" />}
-          </div>
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-semibold text-slate-900 tracking-tight">
                 {t.analytics.chartTitle}
               </h3>
-              <span className="text-sm font-sans px-2.5 py-0.5 rounded-full bg-[#dce3ec] text-blue-900 font-semibold border border-slate-300 shadow-xs">
+              <span className="chart-active-metric">
                 {metricTitles[activeMetric]}
               </span>
             </div>
@@ -392,7 +383,7 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
 
             {/* Dedicated Machine Chips with Color Beacons */}
             {allAvailableSeries.map((seriesKey) => {
-              const conf = SERIES_CONFIG[seriesKey] || { color: '#345b7e', label: seriesKey, shortLabel: seriesKey };
+              const conf = SERIES_CONFIG[seriesKey] || { color: '#0b67a4', label: seriesKey, shortLabel: seriesKey };
               const isSolo = soloSeries === seriesKey;
 
               return (
@@ -460,13 +451,7 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
             {splitCardsData
               .filter(card => !soloSeries || soloSeries === card.key)
               .map((card) => {
-                const isAboveTarget = card.latestVal >= 85;
-                const isMidTarget = card.latestVal >= 60;
-                const badgeColor = isAboveTarget
-                  ? 'bg-slate-50 border-slate-200 text-blue-700'
-                  : isMidTarget
-                    ? 'bg-slate-50 border-slate-200 text-blue-700'
-                    : 'bg-red-50 border-red-500/30 text-red-700';
+                const badgeColor = oeeBandClass(card.latestVal);
 
                 const gradId = `grad-${card.key.replace(/[^a-zA-Z0-9]/g, '_')}`;
 
@@ -590,7 +575,7 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
                       const val = matrixData.lookup[machine]?.[h];
                       return (
                         <td key={h} className="py-1 px-1">
-                          <div className={`py-1 px-1.5 rounded-lg border text-sm transition-transform  ${getCellColor(val)}`}>
+                          <div className={`py-1 px-1.5 rounded-lg border text-sm transition-transform  ${oeeBandClass(val)}`}>
                             {val !== undefined ? `${val.toFixed(1)}%` : '—'}
                           </div>
                         </td>
@@ -602,13 +587,13 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
             </table>
             <div className="mt-3 flex items-center justify-end gap-3 text-sm font-sans text-slate-600">
               <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded bg-blue-700 inline-block" /> ≥ 85% (World Class)
+                <span className={`w-2.5 h-2.5 rounded border inline-block ${oeeBandClass(85)}`} /> ≥ 85% (World Class)
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded bg-blue-700 inline-block" /> 60 - 84% (Typical)
+                <span className={`w-2.5 h-2.5 rounded border inline-block ${oeeBandClass(60)}`} /> 60 - 84% (Typical)
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded bg-red-500 inline-block" /> &lt; 60% (Low)
+                <span className={`w-2.5 h-2.5 rounded border inline-block ${oeeBandClass(0)}`} /> &lt; 60% (Low)
               </span>
             </div>
           </div>
@@ -646,7 +631,7 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
               <Legend
                 verticalAlign="bottom"
                 height={36}
-                wrapperStyle={{ fontSize: '11px', fontFamily: 'JetBrains Mono', cursor: 'pointer' }}
+                wrapperStyle={{ fontSize: '11px', fontFamily: 'var(--ui-face)', cursor: 'pointer' }}
                 onClick={(e) => toggleSeries(String(e.dataKey))}
               />
               {chartData.series
@@ -723,7 +708,7 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
               <Legend
                 verticalAlign="bottom"
                 height={36}
-                wrapperStyle={{ fontSize: '11px', fontFamily: 'JetBrains Mono', cursor: 'pointer' }}
+                wrapperStyle={{ fontSize: '11px', fontFamily: 'var(--ui-face)', cursor: 'pointer' }}
                 onClick={(e) => toggleSeries(String(e.dataKey))}
               />
 

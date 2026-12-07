@@ -152,24 +152,21 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
   };
 
   return (
-    <div className="glass-panel rounded-lg p-4 sm:p-5 flex flex-col h-full">
+    <div id="events" className="glass-panel min-w-0 rounded-lg p-4 sm:p-5 flex flex-col h-full">
       {/* Stream Terminal Header Controls */}
       <div className={`flex ${viewMode === 'split' ? 'flex-col gap-3' : 'flex-col sm:flex-row sm:items-center justify-between gap-2.5'} mb-3.5 pb-3 border-b border-slate-300/80`}>
         <div className="flex items-center space-x-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#e2e8f0] border border-slate-300 flex items-center justify-center text-blue-900 shadow-xs flex-shrink-0">
-            <Radio className="w-4 h-4 " />
-          </div>
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm sm:text-base font-semibold text-slate-900 tracking-tight">
                 {viewMode === 'split' ? (lang === 'th' ? 'สตรีมข้อมูลดิบสด (Live Stream)' : 'Live Telemetry Stream') : t.monitor.tableTitle}
               </h3>
-              <span className="text-sm px-2 py-0.2 rounded-full font-sans font-semibold bg-[#dce3ec] text-blue-900 border border-slate-300 shadow-xs">
+              <span className="chart-active-metric">
                 {filteredEvents.length}
               </span>
             </div>
             <p className="text-sm text-slate-600 font-sans">
-              {viewMode === 'split' ? (lang === 'th' ? 'สตรีมย้อนหลังแบบ Sub-second' : 'Real-time WebSocket event feed') : t.monitor.tableSubtitle}
+              {lang === 'th' ? 'เรียงจากเหตุการณ์ที่บันทึกล่าสุด' : 'Newest recorded events first'}
             </p>
           </div>
         </div>
@@ -261,17 +258,17 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
               <Radio className="w-6 h-6 text-slate-600 " />
               <p className="text-slate-600 font-medium">
                 {events.length === 0
-                  ? (lang === 'th' ? 'ข้อมูลจำลองถูกล้างเรียบร้อยแล้ว' : 'Simulated telemetry cleared')
+                  ? (lang === 'th' ? 'ยังไม่มีเหตุการณ์ในสายการผลิตที่เลือก' : 'No events for the selected lines yet')
                   : t.monitor.noEvents}
               </p>
               <p className="text-sm text-slate-600 max-w-[260px]">
                 {events.length === 0
-                  ? (lang === 'th' ? 'เปิดรัน python simulator.py เพื่อเริ่มรับสัญญาณจำลองใหม่จาก ID #1' : 'Run python simulator.py to stream fresh events from ID #1')
+                  ? (lang === 'th' ? 'สร้างข้อมูลในหน้าจัดการข้อมูล หรือเปิด simulator เพื่อดูเหตุการณ์ที่นี่' : 'Simulate history in Data operations or run the simulator to see events here.')
                   : ''}
               </p>
             </div>
           ) : (
-            filteredEvents.map((e, index) => {
+            filteredEvents.map((e) => {
               const machineKey = `${e.line_id}_${e.machine_id}`;
               const isNew = newEventIds.has(e.event_id);
               const hasDefect = e.defect_units > 0;
@@ -292,7 +289,7 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                   onClick={() => onSelectMachine(selectedMachineFilter === machineKey ? null : machineKey)}
                   className={`p-2.5 rounded-lg border transition-all duration-150 cursor-pointer text-sm font-sans space-y-1.5 shadow-xs hover:shadow-sm ${
                     isNew
-                      ? (isJam ? 'bg-red-100/80 border-red-300' : 'bg-[#e4ebf3] border-slate-300')
+                      ? (isJam ? 'fresh-event bg-red-50 border-red-300' : 'fresh-event bg-teal-50 border-teal-300')
                       : isHovered
                       ? 'bg-[#e2e9f2] border-blue-400'
                       : 'bg-[#edf1f6] border-slate-300/80 hover:bg-[#e4ebf3] hover:border-slate-400'
@@ -301,9 +298,7 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                   {/* Event Top: ID, Time, Machine Badge */}
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
-                      {index === 0 && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-700 " />
-                      )}
+                      {isNew && <span className="new-event-badge">{t.monitor.newBadge}</span>}
                       <span className="font-semibold text-slate-800">#{e.event_id}</span>
                       <span className="text-sm text-slate-500">{formatTimestamp(e.timestamp)}</span>
                     </div>
@@ -355,25 +350,24 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                       <Radio className="w-6 h-6 text-slate-600 " />
                       <p className="text-slate-600 font-medium">
                         {events.length === 0
-                          ? (lang === 'th' ? 'ข้อมูลจำลองถูกล้างเรียบร้อยแล้ว' : 'Simulated telemetry has been cleared')
+                          ? (lang === 'th' ? 'ยังไม่มีเหตุการณ์ในสายการผลิตที่เลือก' : 'No events for the selected lines yet')
                           : t.monitor.noEvents}
                       </p>
                       <p className="text-sm text-slate-600">
                         {events.length === 0
-                          ? (lang === 'th' ? 'เปิดรัน python simulator.py เพื่อเริ่มรับสัญญาณจำลองรอบใหม่จาก Event ID #1' : 'Run python simulator.py to stream fresh events starting from ID #1')
+                          ? (lang === 'th' ? 'สร้างข้อมูลในหน้าจัดการข้อมูล หรือเปิด simulator เพื่อดูเหตุการณ์ที่นี่' : 'Simulate history in Data operations or run the simulator to see events here.')
                           : ''}
                       </p>
                     </div>
                   </td>
                 </tr>
               ) : (
-                filteredEvents.map((e, index) => {
+                filteredEvents.map((e) => {
                   const machineKey = `${e.line_id}_${e.machine_id}`;
                   const isNew = newEventIds.has(e.event_id);
                   const hasDefect = e.defect_units > 0;
                   const isJam = e.category === 'Unplanned Downtime';
                   const isHovered = hoveredMachine === machineKey;
-                  const isDimmed = hoveredMachine && !isHovered;
                   const localizedStatus = getLocalizedStatusName(e.status_code, e.status_name);
 
                   const accent = MACHINE_ACCENTS[e.machine_id] || {
@@ -389,23 +383,16 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                       onClick={() => onSelectMachine(selectedMachineFilter === machineKey ? null : machineKey)}
                       className={`cursor-pointer transition-all duration-150 ${
                         isNew
-                          ? (isJam ? 'bg-red-50' : 'bg-slate-50')
+                          ? (isJam ? 'fresh-event bg-red-50' : 'fresh-event bg-teal-50')
                           : isHovered
                           ? 'bg-slate-100'
                           : 'hover:bg-slate-50'
-                      } ${isDimmed ? 'opacity-30' : 'opacity-100'}`}
+                      }`}
                     >
                       <td className="py-3 px-3.5 font-semibold text-slate-600">
                         <div className="flex items-center gap-1.5">
-                          {index === 0 && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-700 " />
-                          )}
                           <span>#{e.event_id}</span>
-                          {index === 0 && (
-                            <span className="text-sm px-1.5 py-0.2 rounded-full bg-slate-50 text-blue-700 border border-slate-200 font-semibold">
-                              {t.monitor.newBadge}
-                            </span>
-                          )}
+                          {isNew && <span className="new-event-badge">{t.monitor.newBadge}</span>}
                         </div>
                       </td>
                       <td className="py-3 px-3.5 text-slate-600">
@@ -445,10 +432,6 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
       {/* Stream Footer Sync Status */}
       <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between text-sm font-sans text-slate-500">
         <span>{t.monitor.showingCount(filteredEvents.length, events.length)}</span>
-        <span className="flex items-center gap-1.5 text-blue-700 font-medium">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-700  shadow-none" />
-          {t.monitor.wsSyncedNotice}
-        </span>
       </div>
 
       {/* Confirmation Modal for Clearing Simulated Telemetry */}

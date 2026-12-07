@@ -6,10 +6,6 @@ import {
   PauseCircle,
   ArrowUpRight,
   ArrowDownRight,
-  Gauge,
-  Clock,
-  Hash,
-  Cpu,
   Activity,
   AlertTriangle
 } from 'lucide-react';
@@ -25,12 +21,6 @@ interface MachineHealthCardsProps {
   onHoverMachine: (machineKey: string | null) => void;
   columns?: 2 | 3;
 }
-
-const MACHINE_ACCENTS: Record<string, { tag: string; color: string; border: string }> = {
-  CNC_A: { tag: 'text-blue-800 bg-[#e2e8f0] border-slate-300 shadow-xs', color: 'text-blue-800', border: 'border-slate-300' },
-  CNC_B: { tag: 'text-blue-800 bg-[#e2e8f0] border-slate-300 shadow-xs', color: 'text-blue-800', border: 'border-slate-300' },
-  ROBOT_ARM: { tag: 'text-blue-800 bg-[#e2e8f0] border-slate-300 shadow-xs', color: 'text-blue-800', border: 'border-slate-300' },
-};
 
 export const ROOT_CAUSE_TRANSLATIONS: Record<string, { th: string; en: string }> = {
   vibration_rms: { th: 'ความสั่นสะเทือน (Vibration RMS)', en: 'Bearing Vibration Spike (RMS)' },
@@ -200,12 +190,6 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
     const isDefect = m.defect_units > 0;
     const localizedStatusName = getLocalizedStatusName(m.status_code, m.status_name);
 
-    const accent = MACHINE_ACCENTS[m.machine_id] || {
-      tag: 'text-slate-600 bg-slate-50 border-slate-200',
-      color: 'text-slate-600',
-      border: 'border-slate-200'
-    };
-
     const targetSec = m.target_cycle_time_sec || 10.0;
     const cycleRatio = m.cycle_time_sec / targetSec;
     const cycleColor =
@@ -222,7 +206,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
         key={machineKey}
         onMouseEnter={() => onHoverMachine(machineKey)}
         onMouseLeave={() => onHoverMachine(null)}
-        className={`machine-card relative rounded-lg border p-4 sm:p-5 flex flex-col justify-between min-h-[220px] transition-all ${
+        className={`machine-card ${isJustUpdated ? 'machine-updated' : ''} relative rounded-lg border p-4 sm:p-5 flex flex-col justify-between min-h-[220px] transition-all ${
           styles.cardBorder
         } ${
           isSelected
@@ -234,15 +218,12 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
         <div>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center space-x-2.5">
-              <div className={`w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 ${accent.tag}`}>
-                <Cpu className="w-4 h-4" />
-              </div>
               <div>
                 <div className="flex items-center space-x-2">
                   <span className="font-semibold text-slate-900 text-base tracking-tight font-sans">
                     {m.machine_id}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded text-sm font-sans font-semibold bg-[#e2e8f0] text-slate-700 border border-slate-300">
+                  <span className="text-xs font-mono text-slate-600">
                     {m.line_id}
                   </span>
                 </div>
@@ -262,12 +243,10 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
           {/* Metadata Row: Event ID & Timestamp in clean text */}
           <div className="mt-2.5 flex items-center justify-between text-sm font-sans text-slate-500">
             <span className="flex items-center gap-1">
-              <Hash className="w-3 h-3 text-slate-600" />
               <span>#{m.event_id}</span>
-              {isJustUpdated && <span className="text-slate-500">· {lang === 'th' ? 'อัปเดตล่าสุด' : 'Updated'}</span>}
+              {isJustUpdated && <span className="new-event-badge">{lang === 'th' ? 'รับข้อมูลใหม่' : 'New data'}</span>}
             </span>
             <span className="flex items-center gap-1">
-              <Clock className="w-3 h-3 text-slate-600" />
               <span>{formatRelativeTime(m.timestamp)}</span>
             </span>
           </div>
@@ -373,7 +352,6 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
         {/* Recent five cycle states */}
         <div className="mt-2.5 pt-2 border-t border-slate-300/80 flex items-center justify-between">
           <span className="text-sm font-sans text-slate-500 flex items-center gap-1">
-            <Gauge className="w-3 h-3 text-slate-600" />
             <span>{t.monitor.recent5Cycles}</span>
           </span>
           <div className="flex items-center gap-1.5 bg-[#e2e8f0] px-2.5 py-1 rounded-full border border-slate-300 shadow-xs">
@@ -413,9 +391,9 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
         return (
           <div key={lineId} className="space-y-3">
             {/* Line Section Title Bar */}
-            <div className="flex flex-wrap gap-3 items-center justify-between px-4 py-3 rounded-lg bg-[#eaf0f6] border border-slate-300/90 shadow-sm">
+            <div className="machine-line-heading">
               <div className="flex items-center space-x-2.5">
-                <span className="px-2.5 py-0.5 rounded-full text-sm font-sans font-semibold bg-[#d9e3ee] text-blue-900 border border-slate-300 shadow-xs">
+                <span className="machine-line-id">
                   {lineId}
                 </span>
                 <span className="text-sm text-slate-700 font-medium">
