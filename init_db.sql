@@ -50,3 +50,6 @@ CREATE TABLE IF NOT EXISTS machine_health_scores (
 );
 
 CREATE INDEX IF NOT EXISTS idx_health_scores_machine_ts ON machine_health_scores(line_id, machine_id, timestamp DESC);
+ALTER TABLE machine_health_scores ADD COLUMN IF NOT EXISTS top_feature_value DOUBLE PRECISION;
+CREATE INDEX IF NOT EXISTS idx_scores_event ON machine_health_scores(event_id, score_id DESC);
+CREATE INDEX IF NOT EXISTS idx_cycles_time ON machine_telemetry(line_id, machine_id, timestamp DESC, event_id DESC);

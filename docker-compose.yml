@@ -1,55 +1,80 @@
+x-db-env: &db-env
+  POSTGRES_USER: ${POSTGRES_USER:-mfg_user}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or the shell}
+  POSTGRES_DB: ${POSTGRES_DB:-manufacturing_db}
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment:
+    <<: *db-env
+    DB_HOST: postgres
+  volumes:
+    - ./ml/models:/app/ml/models
+  depends_on:
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
+
 services:
   postgres:
     image: postgres:15
     container_name: mfg_postgres
-    restart: always
-    environment:
-      POSTGRES_USER: mfg_user
-      POSTGRES_PASSWORD: mfg_password
-      POSTGRES_DB: manufacturing_db
+    restart: unless-stopped
+    environment: *db-env
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+      - ./init_db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./migrations/002_add_sensor_telemetry.sql:/docker-entrypoint-initdb.d/02-sensors.sql:ro
+      - ./create_datamart.sql:/docker-entrypoint-initdb.d/03-mart.sql:ro
+      - ./create_logs_table.sql:/docker-entrypoint-initdb.d/04-logs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   backend:
-    build: ./backend
+    <<: *app
     container_name: mfg_backend
-    restart: always
-    environment:
-      DB_URI: "postgresql+psycopg2://mfg_user:mfg_password@postgres:5432/manufacturing_db"
     ports:
-      - "8000:8000"
-    volumes:
-      - ./backend:/app
-      - ./ml:/ml
-    depends_on:
-      - postgres
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8000/api/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  monitor:
+    <<: *app
+    command: ["python", "stream_monitor.py"]
 
   frontend:
     build: ./frontend
     container_name: mfg_frontend
-    restart: always
+    restart: unless-stopped
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
   legacy_dashboard:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    build: .
     container_name: mfg_legacy_dashboard
-    restart: always
+    restart: unless-stopped
+    profiles: ["legacy"]
     environment:
-      DB_URI: "postgresql+psycopg2://mfg_user:mfg_password@postgres:5432/manufacturing_db"
+      <<: *db-env
+      DB_HOST: postgres
     ports:
-      - "8501:8501"
-    volumes:
-      - ./dashboard.py:/app/dashboard.py
+      - "127.0.0.1:8501:8501"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
 volumes:
   pgdata:

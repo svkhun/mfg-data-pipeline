@@ -128,13 +128,13 @@ export const OperationsPage: React.FC<OperationsPageProps> = ({ onRefreshAll, si
     {
       id: 'cmd-sim',
       title: lang === 'th' ? '1. เครื่องจำลองสัญญาณเซนเซอร์ Edge Telemetry' : '1. IoT Edge Sensor Telemetry Simulator',
-      desc: lang === 'th' ? 'จำลองโหนด PLC จำนวน 6 เครื่องส่งสัญญาณข้อมูลทุก 2 วินาที' : 'Simulates 6 shopfloor PLC nodes streaming events every 2 seconds.',
+      desc: lang === 'th' ? 'สุ่มส่งข้อมูลจากหนึ่งในหกเครื่องไปยัง FastAPI ทุก 2 วินาที' : 'Sends one reading from a randomly selected machine to FastAPI every two seconds.',
       cmd: 'python simulator.py'
     },
     {
       id: 'cmd-stream',
       title: lang === 'th' ? '2. สตรีมมอนิเตอร์ตรวจจับความผิดปกติแบบเรียลไทม์' : '2. Real-time Stream Anomaly Monitor',
-      desc: lang === 'th' ? 'เฝ้าระวังความผิดปกติ ตรวจจับของเสียต่อเนื่อง และตรวจคุณภาพข้อมูล' : 'Monitors raw streams, detects consecutive defects, and flags anomaly incidents.',
+      desc: lang === 'th' ? 'ใช้คำสั่งนี้เมื่อรัน Python เองเท่านั้น Docker Compose เปิด monitor อยู่แล้ว' : 'For native Python only. Docker Compose already runs the monitor.',
       cmd: 'python stream_monitor.py'
     },
     {
@@ -241,7 +241,7 @@ export const OperationsPage: React.FC<OperationsPageProps> = ({ onRefreshAll, si
           <div className="flex items-center gap-2.5 text-slate-900 font-semibold">
             {lang === 'th' ? 'ติดตามการผลิตแบบต่อเนื่อง' : 'Monitor continuous production'}
           </div>
-          <p className="text-sm text-slate-600">{lang === 'th' ? 'เปิด monitor แล้วรัน simulator ในอีก Terminal ข้อมูลใหม่จะขึ้นในแถบสถานะด้านบนและหน้าเครื่องจักร' : 'Start the monitor, then run the simulator in another terminal. Incoming events appear in the status bar and machine monitor.'}</p>
+          <p className="text-sm text-slate-600">{lang === 'th' ? 'รัน simulator ใน Terminal หลังจากเปิดระบบด้วย Compose ข้อมูลใหม่จะขึ้นในแถบสถานะด้านบนและหน้าเครื่องจักร' : 'After starting Compose, run the simulator in a terminal. Incoming events appear in the status bar and machine monitor.'}</p>
           <Link className="text-link" to="/#start-guide">{lang === 'th' ? 'ดูวิธีเปิดสตรีม' : 'Stream setup guide'}</Link>
         </div>
       </div>

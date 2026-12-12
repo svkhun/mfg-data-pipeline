@@ -7,6 +7,7 @@ import {
   Trash2,
   AlertTriangle
 } from 'lucide-react';
+import { EventDetails } from './EventDetails';
 import { TelemetryEvent } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -40,6 +41,14 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
   onClearTelemetry,
 }) => {
   const { t, lang } = useLanguage();
+  const [inspected, setInspected] = useState<TelemetryEvent | null>(null);
+  const eventLink = (event: TelemetryEvent) => (
+    <button type="button" className={event.top_root_cause ? 'event-id-link is-flagged' : 'event-id-link'}
+      aria-label={(lang === 'th' ? 'ดูรายละเอียดเหตุการณ์ ' : 'Inspect event ') + event.event_id}
+      onClick={click => { click.stopPropagation(); setInspected(event); }}>
+      #{event.event_id}{event.top_root_cause && <span className="ml-1 text-xs">ML</span>}
+    </button>
+  );
   const [searchTerm, setSearchTerm] = useState('');
   const [displayLimit, setDisplayLimit] = useState<number>(viewMode === 'split' ? 25 : 10);
   const [isClearModalOpen, setIsClearModalOpen] = useState<boolean>(false);
@@ -50,14 +59,15 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
     try {
       setClearing(true);
       if (onClearTelemetry) {
-        await onClearTelemetry();
+        if (await onClearTelemetry() === false) throw new Error();
       } else {
-        await fetch('/api/telemetry', { method: 'DELETE' });
+        if (!(await fetch('/api/telemetry', { method: 'DELETE' })).ok) throw new Error();
       }
       setClearToast(t.monitor.clearTelemetrySuccess);
       setIsClearModalOpen(false);
     } catch {
-      // ignore
+      setIsClearModalOpen(false);
+      setClearToast(lang === 'th' ? 'ล้างข้อมูลไม่สำเร็จ กรุณาลองอีกครั้ง' : 'Could not clear events. Please retry.');
     } finally {
       setClearing(false);
       setTimeout(() => setClearToast(null), 4000);
@@ -76,7 +86,7 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
   };
 
   // Filter events
-  const filteredEvents = events.filter((e) => {
+  const matchingEvents = events.filter((e) => {
     if (selectedLine !== 'ALL' && e.line_id !== selectedLine) return false;
     if (selectedMachineFilter && `${e.line_id}_${e.machine_id}` !== selectedMachineFilter) return false;
     if (searchTerm) {
@@ -87,7 +97,8 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
       if (!matchId && !matchMachine && !matchStatus) return false;
     }
     return true;
-  }).slice(0, displayLimit);
+  });
+  const filteredEvents = matchingEvents.slice(0, displayLimit);
 
   const getStatusBadge = (category: string, name: string) => {
     if (category === 'Unplanned Downtime') {
@@ -128,9 +139,9 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
   };
 
   const exportCSV = () => {
-    if (events.length === 0) return;
+    if (matchingEvents.length === 0) return;
     const headers = ["event_id", "timestamp", "line_id", "machine_id", "status_name", "category", "good_units", "defect_units", "cycle_time_sec"];
-    const rows = events.map(e => [
+    const rows = matchingEvents.map(e => [
       e.event_id,
       e.timestamp,
       e.line_id,
@@ -299,7 +310,7 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       {isNew && <span className="new-event-badge">{t.monitor.newBadge}</span>}
-                      <span className="font-semibold text-slate-800">#{e.event_id}</span>
+                      {eventLink(e)}
                       <span className="text-sm text-slate-500">{formatTimestamp(e.timestamp)}</span>
                     </div>
                     <div className="flex items-center gap-1">
@@ -391,7 +402,7 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
                     >
                       <td className="py-3 px-3.5 font-semibold text-slate-600">
                         <div className="flex items-center gap-1.5">
-                          <span>#{e.event_id}</span>
+                          {eventLink(e)}
                           {isNew && <span className="new-event-badge">{t.monitor.newBadge}</span>}
                         </div>
                       </td>
@@ -428,6 +439,10 @@ export const TelemetryTable: React.FC<TelemetryTableProps> = ({
           </table>
         </div>
       )}
+
+      {inspected && <EventDetails
+        event={events.find(e => e.event_id === inspected.event_id && e.timestamp === inspected.timestamp) ?? inspected}
+        onClose={() => setInspected(null)} onSelectMachine={onSelectMachine} />}
 
       {/* Stream Footer Sync Status */}
       <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between text-sm font-sans text-slate-500">

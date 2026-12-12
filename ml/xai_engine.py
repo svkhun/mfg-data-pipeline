@@ -36,42 +36,28 @@ class RootCauseExplainer:
     """
     def __init__(self, model):
         self.raw_model = model.model if hasattr(model, "model") else model
-        try:
-            self.explainer = shap.TreeExplainer(self.raw_model)
-        except Exception:
-            self.explainer = None
+        self.explainer = shap.TreeExplainer(self.raw_model)
+
+    def contributions(self, X: pd.DataFrame) -> np.ndarray:
+        values = self.explainer.shap_values(X)
+        if isinstance(values, list):
+            values = values[1]
+        values = np.asarray(values)
+        if values.ndim == 3:
+            values = values[:, :, 1]
+        if values.shape != X.shape or not np.isfinite(values).all():
+            raise ValueError("Invalid TreeSHAP output for the quality model")
+        return values
 
     def explain_event(self, X: pd.DataFrame, top_k: int = 4) -> Dict[str, Any]:
-        """
-        วิเคราะห์ว่าปัจจัยใดมีผลผลักดันให้เกิดความเสี่ยงมากที่สุด
-        คืนค่าโครงสร้างข้อมูลพร้อมนำไปแสดงผลบน Dashboard (Bar Chart / Waterfall)
-        """
         feature_names = list(X.columns)
-        
-        if self.explainer is not None:
-            try:
-                shap_values = self.explainer.shap_values(X)
-                # ในกรณี Binary Classification ของ LightGBM shap_values อาจเป็น list [class 0, class 1] หรือ array
-                if isinstance(shap_values, list) and len(shap_values) == 2:
-                    vals = shap_values[1][0]
-                elif isinstance(shap_values, np.ndarray):
-                    if shap_values.ndim == 2:
-                        vals = shap_values[0]
-                    elif shap_values.ndim == 3:
-                        vals = shap_values[0, :, 1]
-                    else:
-                        vals = shap_values
-                else:
-                    vals = np.zeros(len(feature_names))
-            except Exception:
-                # Fallback: ใช้การคูณ feature value กับ tree importance
-                vals = np.zeros(len(feature_names))
-        else:
-            vals = np.zeros(len(feature_names))
+        vals = self.contributions(X)[0]
 
         # จับคู่ชื่อฟีเจอร์กับค่า SHAP
         contributions = []
         for name, val in zip(feature_names, vals):
+            if round(float(val), 4) == 0:
+                continue
             contributions.append({
                 "feature": name,
                 "display_name": FEATURE_LABELS_TH.get(name, name),

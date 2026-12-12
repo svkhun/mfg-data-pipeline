@@ -53,21 +53,12 @@ class MachineHealthAnomalyModel:
         if not self.is_fitted:
             raise RuntimeError("Model must be fitted before scoring.")
 
-        # decision_function: ค่าเป็นบวก = ปกติ, ค่าเป็นลบ = ผิดปกติ
-        raw_score = float(self.model.decision_function(X)[0])
-        
-        # แปลงคะแนน Anomaly ให้เป็นสเกล Health Index (0 - 100%)
-        # Normal baseline จะได้ Health 90 - 100%
-        # เมื่อเริ่มมีสัญญาณเสื่อมสภาพ (Warning) จะอยู่ที่ 60 - 85%
-        # เมื่อเกิด Anomaly รุนแรงจะต่ำกว่า 50%
-        normalized = (raw_score - self.score_min) / (self.score_max - self.score_min + 1e-6)
-        health_index = float(np.clip(normalized * 100.0, 0.0, 100.0))
+        health, raw, risk = self.score_batch(X)
+        return float(health[0]), float(raw[0]), str(risk[0])
 
-        if health_index >= 75.0:
-            risk_level = "NORMAL"
-        elif health_index >= 50.0:
-            risk_level = "WARNING"
-        else:
-            risk_level = "CRITICAL"
-
-        return round(health_index, 2), round(raw_score, 4), risk_level
+    def score_batch(self, X: pd.DataFrame):
+        raw = self.model.decision_function(X)
+        normalized = (raw - self.score_min) / (self.score_max - self.score_min + 1e-6)
+        health = np.clip(normalized * 100.0, 0.0, 100.0).round(2)
+        risk = np.select([health >= 75, health >= 50], ["NORMAL", "WARNING"], default="CRITICAL")
+        return health, raw.round(4), risk

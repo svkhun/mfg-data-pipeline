@@ -2,7 +2,7 @@
 ml/feature_engineering.py
 
 Industrial Time-Series Feature Extraction & Mathematical Formulations
-Designed for Discrete Manufacturing, Stamping & Precision Assembly (NHK Spring)
+Designed for Discrete Manufacturing, Stamping & Precision Assembly
 """
 
 import numpy as np
@@ -51,10 +51,11 @@ def extract_batch_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     if "timestamp" in df.columns:
         df["timestamp"] = pd.to_datetime(df["timestamp"])
-        df = df.sort_values(by=["machine_id", "timestamp"]).reset_index(drop=True)
+        order = ["timestamp"] + (["event_id"] if "event_id" in df else [])
+        df = df.sort_values(order, kind="stable").reset_index(drop=True)
 
     # คำนวณ Rolling Statistics และ Lag ต่อเครื่องจักร
-    grouped = df.groupby("machine_id")
+    grouped = df.groupby(["line_id", "machine_id"], sort=False)
 
     # 1. Rolling Mean & Std (Window = 5 cycles)
     df["vibration_rms_roll_mean_5"] = grouped["vibration_rms"].transform(
@@ -97,7 +98,6 @@ def extract_single_event_features(current_event: Dict[str, Any], history_window:
     vib_series = window_df["vibration_rms"].astype(float)
     temp_series = window_df["bearing_temp_c"].astype(float)
     curr_series = window_df["motor_current_amp"].astype(float)
-    press_series = window_df["hydraulic_pressure_bar"].astype(float)
 
     curr_vib = float(current_event["vibration_rms"])
     curr_temp = float(current_event["bearing_temp_c"])

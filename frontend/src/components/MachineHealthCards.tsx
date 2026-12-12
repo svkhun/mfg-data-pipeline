@@ -9,6 +9,7 @@ import {
   Activity,
   AlertTriangle
 } from 'lucide-react';
+import { featureLabel } from '../utils/featureLabel';
 import { MachineHealth } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -21,47 +22,6 @@ interface MachineHealthCardsProps {
   onHoverMachine: (machineKey: string | null) => void;
   columns?: 2 | 3;
 }
-
-export const ROOT_CAUSE_TRANSLATIONS: Record<string, { th: string; en: string }> = {
-  vibration_rms: { th: 'ความสั่นสะเทือน (Vibration RMS)', en: 'Bearing Vibration Spike (RMS)' },
-  vibration_kurtosis: { th: 'แรงกระแทกแหลมคม (Kurtosis)', en: 'Bearing Impact Spike (Kurtosis)' },
-  bearing_temp_c: { th: 'อุณหภูมิแบริ่ง (Bearing Temp)', en: 'Bearing Overheating (Temp)' },
-  press_force_kn: { th: 'แรงกดปั๊มขึ้นรูป (Press Force)', en: 'Press Force Drift (kN)' },
-  motor_current_amp: { th: 'กระแสไฟฟ้ามอเตอร์ (Motor Current)', en: 'Motor Current Load Surge' },
-  hydraulic_pressure_bar: { th: 'แรงดันไฮดรอลิก (Hydraulic Pressure)', en: 'Hydraulic Pressure Fluctuation' },
-  cycle_time_sec: { th: 'ระยะเวลาผลิตต่อรอบ (Cycle Time)', en: 'Cycle Time Latency' },
-  vibration_rms_roll_mean_5: { th: 'ค่าเฉลี่ยแรงสั่นสะสม 5 รอบ', en: '5-Cycle Rolling Vibration Drift' },
-  vibration_rms_roll_std_5: { th: 'ความแปรปรวนของแรงสั่น', en: 'Vibration Instability (Std Dev)' },
-  bearing_temp_c_roll_mean_5: { th: 'แนวโน้มความร้อนสะสม', en: 'Heat Accumulation Trend' },
-  motor_current_amp_roll_mean_5: { th: 'แนวโน้มโหลดมอเตอร์สะสม', en: 'Motor Load Accumulation' },
-  vibration_delta_1: { th: 'อัตราเร่งแรงสั่นเทียบรอบก่อน', en: 'Sudden Vibration Acceleration' },
-  temp_delta_1: { th: 'อัตราความร้อนเพิ่มขึ้นเทียบรอบก่อน', en: 'Sudden Heat Spike' },
-  motor_current_delta_1: { th: 'กระแสโหลดพุ่งสูงเทียบรอบก่อน', en: 'Sudden Motor Load Surge' },
-  crest_factor_est: { th: 'ดัชนี Crest Factor (แรงกระแทกยอดคลื่น)', en: 'Crest Factor Spike (Peak)' },
-  energy_proxy: { th: 'กำลังงานขับเคลื่อนรวม', en: 'Total Driving Energy Surge' },
-};
-
-export const formatRootCause = (cause: string | undefined, lang: 'th' | 'en'): string => {
-  if (!cause || cause === 'None') return '';
-  if (ROOT_CAUSE_TRANSLATIONS[cause]) {
-    return ROOT_CAUSE_TRANSLATIONS[cause][lang];
-  }
-  for (const entry of Object.values(ROOT_CAUSE_TRANSLATIONS)) {
-    if (entry.th === cause) {
-      return entry[lang];
-    }
-  }
-  if (lang === 'en') {
-    if (cause.includes('สั่นสะเทือน') || cause.includes('Vibration')) return 'Bearing Vibration Anomaly';
-    if (cause.includes('อุณหภูมิ') || cause.includes('ความร้อน') || cause.includes('Temp')) return 'Bearing Overheating';
-    if (cause.includes('แรงกด') || cause.includes('Press Force')) return 'Press Force Anomaly';
-    if (cause.includes('กระแส') || cause.includes('Current')) return 'Motor Current Load Surge';
-    if (cause.includes('ไฮดรอลิก') || cause.includes('Hydraulic')) return 'Hydraulic Pressure Anomaly';
-    if (cause.includes('ระยะเวลา') || cause.includes('Cycle Time')) return 'Cycle Time Latency';
-    if (cause.includes('กระแทก') || cause.includes('Kurtosis')) return 'Impact Shock Spike (Kurtosis)';
-  }
-  return cause;
-};
 
 export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
   machines,
@@ -314,9 +274,9 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
               </span>
             </div>
             <div className="flex items-center gap-1 text-sm">
-              <span className="font-sans font-medium text-slate-600">Defect Risk:</span>
+              <span className="font-sans font-medium text-slate-600">{lang === 'th' ? 'คะแนนของเสีย' : 'Defect score'}</span>
               <span className={`font-sans font-semibold ${
-                (m.defect_probability ?? 0) > 0.3 ? 'text-red-700' : 'text-slate-800'
+                (m.defect_probability ?? 0) >= 0.3 ? 'text-red-700' : 'text-slate-800'
               }`}>
                 {m.defect_probability == null ? '—' : `${(m.defect_probability * 100).toFixed(1)}%`}
               </span>
@@ -343,7 +303,7 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
           {m.top_root_cause && m.top_root_cause !== 'None' && (
             <div className="text-sm font-sans font-medium px-2.5 py-1.5 rounded-md bg-[#e4e9f0] border border-slate-300 text-blue-800 flex items-center gap-1.5 shadow-xs">
               <AlertTriangle className="w-3.5 h-3.5 text-blue-700 flex-shrink-0" />
-              <span className="truncate">RCA: <strong className="font-semibold text-blue-800">{formatRootCause(m.top_root_cause, lang)}</strong></span>
+              <span className="truncate">{lang === 'th' ? 'ตัวแปรของ LightGBM' : 'LightGBM feature'} · <strong className="font-semibold text-blue-800">{featureLabel(m.top_root_cause, lang)}</strong></span>
             </div>
           )}
         </div>
@@ -425,4 +385,3 @@ export const MachineHealthCards: React.FC<MachineHealthCardsProps> = ({
     </div>
   );
 };
-

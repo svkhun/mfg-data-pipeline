@@ -1,0 +1,42 @@
+name: MfgPulse checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and start the local stack
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD" >> "$GITHUB_ENV"
+          docker compose config --quiet
+          docker compose up --build --wait
+      - name: Check the web proxy, simulator, scoring worker and ETL
+        run: |
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/api/health
+          curl -fsS http://127.0.0.1:3000/monitor | grep -q MfgPulse
+          docker compose exec -T backend python simulator.py --seed 42 --batch-generate 24
+          curl -fsS -X POST http://127.0.0.1:3000/api/etl/trigger | jq -e '.rows_affected > 0'
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:3000/api/ml/health-summary | jq -e 'length > 0'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Run unit and PostgreSQL integration tests in an isolated schema
+        run: |
+          export TEST_DB_URI="postgresql+psycopg2://mfg_user:${POSTGRES_PASSWORD}@postgres:5432/manufacturing_db"
+          docker compose run --rm --no-deps -e TEST_DB_URI -e OMP_NUM_THREADS=2 \
+            -v "$PWD:/workspace:ro" -w /workspace backend python -m unittest discover -s tests -v
+      - name: Service diagnostics
+        if: failure()
+        run: docker compose logs --tail 60

@@ -1,7 +1,7 @@
 """
 ml/model_quality.py
 
-Virtual Metrology & Predictive Quality Engine (NHK Spring Focus)
+Virtual Metrology & Predictive Quality Engine
 Supervised Defect Prediction using LightGBM / Gradient Boosting with Cost-Sensitive Weighting
 """
 
@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import lightgbm as lgb
 from sklearn.metrics import precision_score, recall_score, f1_score, roc_auc_score, average_precision_score
-from typing import Dict, Any, Tuple
+from typing import Dict, Any
 
 class PredictiveQualityModel:
     """
@@ -41,21 +41,24 @@ class PredictiveQualityModel:
         )
         self.model.fit(X, y)
 
-        # ประเมินผล In-Sample / Validation
+        return {
+            "scale_pos_weight": round(scale_pos_weight, 2),
+            **self.evaluate(X, y),
+        }
+
+    def evaluate(self, X: pd.DataFrame, y: pd.Series) -> Dict[str, Any]:
         y_prob = self.model.predict_proba(X)[:, 1]
         y_pred = (y_prob >= self.decision_threshold).astype(int)
-
-        metrics = {
-            "roc_auc": round(float(roc_auc_score(y, y_prob)), 4) if pos_count > 0 else 0.0,
-            "pr_auc": round(float(average_precision_score(y, y_prob)), 4) if pos_count > 0 else 0.0,
+        has_both = y.nunique() == 2
+        return {
+            "roc_auc": round(float(roc_auc_score(y, y_prob)), 4) if has_both else None,
+            "average_precision": round(float(average_precision_score(y, y_prob)), 4) if has_both else None,
             "precision": round(float(precision_score(y, y_pred, zero_division=0)), 4),
             "recall": round(float(recall_score(y, y_pred, zero_division=0)), 4),
             "f1": round(float(f1_score(y, y_pred, zero_division=0)), 4),
-            "scale_pos_weight": round(scale_pos_weight, 2),
-            "pos_samples": int(pos_count),
-            "neg_samples": int(neg_count)
+            "pos_samples": int((y == 1).sum()),
+            "neg_samples": int((y == 0).sum()),
         }
-        return metrics
 
     def predict_defect_probability(self, X: pd.DataFrame) -> float:
         """

@@ -6,12 +6,12 @@ import { SimulationRun } from './components/SimulationPanel';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
 import { MonitorPage } from './pages/MonitorPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
 import { OperationsPage } from './pages/OperationsPage';
 import { MachineHealth, TelemetryEvent, HourlyOEE, KPISummary } from './types';
 import { audioAlert } from './utils/audioAlert';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 
+const AnalyticsPage = React.lazy(() => import('./pages/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
 const HIGHLIGHT_MS = 8000;
 
 function mergeEvents(current: TelemetryEvent[], incoming: TelemetryEvent[]) {
@@ -186,6 +186,13 @@ const AppContent: React.FC = () => {
     let isMounted = true;
     let hasConnected = false;
 
+    const refreshKpi = (line: string) => {
+      fetch('/api/kpi/summary' + (line === 'ALL' ? '' : '?line_id=' + line))
+        .then(res => res.ok ? res.json() : null)
+        .then(data => { if (isMounted && lineRef.current === line && data) setKpi(data); })
+        .catch(() => {});
+    };
+
     const connectWebSocket = () => {
       if (wsRef.current?.readyState === WebSocket.OPEN) return;
 
@@ -235,11 +242,20 @@ const AppContent: React.FC = () => {
                   audioAlert.playAlarm('defect');
                 }
               }
+            } else if (payload.type === 'ML_HEALTH_UPDATE') {
+              const updated: TelemetryEvent[] = (payload.events ?? []).filter(inScope);
+              ++feedRevision.current;
+              setEvents(prev => mergeEvents(prev, updated));
+              setLastDelivery(prev => prev && ({
+                ...prev, event: updated.find(item => item.event_id === prev.event.event_id) ?? prev.event,
+              }));
             } else if (payload.type === 'MACHINES_UPDATE') {
               if (payload.machines) setMachines(payload.machines.filter(inScope));
             } else if (payload.type === 'KPI_UPDATE') {
               if (payload.kpi && line === 'ALL') {
                 setKpi(payload.kpi);
+              } else if (line !== 'ALL') {
+                refreshKpi(line);
               }
             } else if (payload.type === 'TELEMETRY_CLEARED') {
               resetFeed();
@@ -274,8 +290,9 @@ const AppContent: React.FC = () => {
 
     connectWebSocket();
 
-    // Fallback polling for OEE hourly data (every 15s)
+    // A scheduler run changes both the chart and the headline KPI without a new cycle.
     const intervalOee = setInterval(() => {
+      refreshKpi(lineRef.current);
       fetch('/api/oee/hourly')
         .then(res => res.ok ? res.json() : null)
         .then(data => { if (isMounted && Array.isArray(data)) setOeeData(data); })
@@ -343,12 +360,14 @@ const AppContent: React.FC = () => {
           <Route
             path="/analytics"
             element={
-              <AnalyticsPage
-                oeeData={oeeData}
-                selectedLine={selectedLine}
-                onClearOee={handleClearOee}
-                onRefreshOee={() => fetchAllData()}
-              />
+              <React.Suspense fallback={<div className="workspace-page" role="status">{lang === 'th' ? 'กำลังโหลดกราฟ…' : 'Loading charts…'}</div>}>
+                <AnalyticsPage
+                  oeeData={oeeData}
+                  selectedLine={selectedLine}
+                  onClearOee={handleClearOee}
+                  onRefreshOee={() => fetchAllData()}
+                />
+              </React.Suspense>
             }
           />
           <Route

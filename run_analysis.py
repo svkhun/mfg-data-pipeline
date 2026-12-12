@@ -1,11 +1,13 @@
 import pandas as pd
 from sqlalchemy import create_engine
 
+from db_config import DB_URI
+
 # ตั้งค่าให้ Pandas แสดงคอลัมน์และตารางได้กว้างขึ้น
 pd.set_option('display.max_columns', None)
 pd.set_option('display.width', 1000)
 
-engine = create_engine("postgresql+psycopg2://mfg_user:mfg_password@localhost:5432/manufacturing_db")
+engine = create_engine(DB_URI)
 
 print("\n" + "="*80)
 print(" MANUFACTURING DATA MART: HOURLY OEE & PRODUCTION REPORT ")

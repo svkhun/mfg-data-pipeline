@@ -1,159 +1,118 @@
-# วิธีรัน MfgPulse บน Windows / PowerShell
+# เปิด MfgPulse ในเครื่อง
 
-อัปเดต 5 พฤศจิกายน 2026 จากโค้ดใน repository นี้
+MfgPulse ใช้ข้อมูลจำลองสองสายการผลิต สายละสามเครื่อง เว็บรองรับภาษาไทยและอังกฤษ ข้อมูลที่สร้างเพิ่มจะอยู่ใน PostgreSQL จนกว่าจะสั่งล้างจากหน้าเว็บ
 
-หน้าเว็บหลักคือ React ที่พอร์ต **3000** ใช้ FastAPI พอร์ต **8000** และ PostgreSQL พอร์ต **5432** ส่วน `dashboard.py` ที่พอร์ต 8501 เป็น Streamlit รุ่นเก่า ไม่จำเป็นสำหรับหน้าเว็บที่ปรับ UX รอบนี้
+## 1. เริ่มต้นด้วย Docker Compose
 
-## 1. เตรียมเครื่องและ Python (ครั้งแรก)
+เปิด Docker Desktop แล้วใช้ PowerShell จากโฟลเดอร์หลักของโปรเจกต์ ถ้ามีฐานเดิมให้ข้ามไปอ่าน [วิธีเตรียมฐานเดิม](#existing-database) ก่อน
 
-ติดตั้ง Docker Desktop และ Python 3.11 แล้วเปิด Docker Desktop ให้ engine พร้อม หากพอร์ต 5432 มี PostgreSQL ตัวอื่นใช้อยู่ ต้องจัดการพอร์ตให้ตรงกับ Compose และสคริปต์ก่อน
-
-เปิด PowerShell ที่โฟลเดอร์โปรเจกต์:
+สำหรับฐานใหม่ สร้างรหัสผ่านแบบสุ่มครั้งเดียว คำสั่งนี้จะไม่เขียนทับ `.env` ที่มีอยู่
 
 ```powershell
-Set-Location 'D:\All Project\mfg-data-pipeline'
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt -r backend/requirements.txt
-```
-
-ครั้งถัดไปไม่ต้องสร้าง venv หรือติดตั้งซ้ำ ใช้เพียง `Activate.ps1` ในแต่ละ Terminal ถ้าเปิดสคริปต์ activate ไม่ได้ สามารถใช้ `.\.venv\Scripts\python.exe` แทน `python` ในคำสั่งด้านล่างได้
-
-## 2. เปิดฐานข้อมูลและเตรียมตาราง
-
-```powershell
-docker compose up -d postgres
-docker compose exec postgres pg_isready -U mfg_user -d manufacturing_db
-```
-
-รอให้คำสั่งที่สองแสดง `accepting connections` แล้วรัน:
-
-```powershell
-Get-Content init_db.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mfg_user -d manufacturing_db
-Get-Content migrations/002_add_sensor_telemetry.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mfg_user -d manufacturing_db
-Get-Content create_datamart.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mfg_user -d manufacturing_db
-Get-Content create_logs_table.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mfg_user -d manufacturing_db
-```
-
-แต่ละบรรทัดควรสำเร็จก่อนรันบรรทัดถัดไป ไฟล์เหล่านี้ใช้ `IF NOT EXISTS` และ migration เพิ่มคอลัมน์ที่ยังไม่มี จึงใช้เตรียมฐานเดิมได้โดยไม่ลบข้อมูล ไม่ต้องรัน `populate_datamart.sql` เพื่อเริ่มเว็บ
-
-**เหตุผลที่ต้องทำขั้นนี้:** Compose mount เฉพาะ `init_db.sql` สำหรับฐานข้อมูลใหม่ ซึ่งยังไม่มีตาราง `hourly_production_summary` และ `pipeline_execution_logs` และ Docker จะไม่รัน init script ซ้ำบน volume เดิม
-
-## 3. เปิด API และหน้าเว็บ
-
-```powershell
-docker compose up -d --build backend frontend
+if (-not (Test-Path .env)) {
+    "POSTGRES_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content -Encoding ascii .env
+}
+docker compose up -d --build --wait
 docker compose ps
+Invoke-RestMethod http://127.0.0.1:8000/api/health
 ```
 
-เปิด [หน้าเว็บหลัก](http://localhost:3000) และ [API docs](http://localhost:8000/docs)
+ระบบหลักมี PostgreSQL 15, FastAPI, monitor และเว็บ React ผ่าน Nginx ฐานใหม่สร้างตาราง telemetry, ผลโมเดล, OEE และประวัติ ETL อัตโนมัติ เมื่อ API อ่านโครงสร้างตารางสำเร็จจะได้ `status = ok` การตรวจนี้ไม่ยืนยันว่า monitor ให้คะแนนเสร็จแล้ว
 
-ยังไม่ต้องเปิด `legacy_dashboard` หากเจอ API ติดต่อฐานข้อมูลไม่สำเร็จหลังเริ่มระบบ ให้ดู logs และรอฐานข้อมูลพร้อม:
+เก็บ `.env` ไว้เฉพาะเครื่อง บริการผูกพอร์ตกับ 127.0.0.1 เส้นทางเพิ่มข้อมูล ล้างข้อมูล และฝึกโมเดลยังไม่มีระบบยืนยันตัวตน จึงควรใช้เฉพาะสภาพแวดล้อมสาธิตในเครื่อง
+
+<a id="existing-database"></a>
+## 2. เมื่อมี PostgreSQL volume เดิม
+
+ใส่ค่า `POSTGRES_PASSWORD` ที่ตรงกับฐานเดิมใน `.env` การเปลี่ยนไฟล์นี้ไม่เปลี่ยนรหัสผ่านใน volume หากเคยใช้ชื่อผู้ใช้หรือฐานอื่น ให้กำหนด `POSTGRES_USER` และ `POSTGRES_DB` ให้ตรงด้วย คำสั่งต่อไปนี้ใช้ชื่อเริ่มต้นของโปรเจกต์
 
 ```powershell
-docker compose logs --tail 80 backend postgres
+docker compose up -d --wait postgres
+foreach ($file in @("init_db.sql", "migrations/002_add_sensor_telemetry.sql", "create_datamart.sql", "create_logs_table.sql")) {
+    Get-Content -Raw -Encoding UTF8 $file | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mfg_user -d manufacturing_db
+    if ($LASTEXITCODE -ne 0) { throw "Schema setup failed in $file" }
+}
+docker compose up -d --build --wait
 ```
 
-ตรวจการอ่านฐานข้อมูลจริงด้วย:
+สคริปต์เพิ่มตาราง คอลัมน์และดัชนีที่ขาด โดยเก็บแถวเดิมไว้ ผลโมเดลรุ่นเก่าบางรายการบันทึกเวลาประเมินแทนเวลาเหตุการณ์ จึงไม่ถูกนำไปจับคู่กับรอบใหม่ monitor จะประเมินรอบที่ยังไม่มีผลตรงกันอีกครั้ง
+
+ข้อมูลสรุปใหม่ใช้เวลาประเทศไทย หากฐานเดิมใช้ UTC ควรตรวจช่วงเวลาในตารางก่อนเทียบกราฟเก่ากับข้อมูลใหม่ คำสั่ง ETL จะปรับปรุงเฉพาะช่วงเวลาที่มีข้อมูลดิบรองรับ
+
+## 3. ทดลองเป็นผู้ใช้
+
+1. เปิด [ภาพรวมโรงงาน](http://127.0.0.1:3000) แล้วกด **จำลองข้อมูล 8 ชั่วโมง** ระบบสร้าง 960 เหตุการณ์ใน 8 ชั่วโมงเต็มที่ผ่านไปแล้วและเรียก ETL บนฐานว่างจะได้ 48 แถว กดซ้ำจะเพิ่มข้อมูลอีกชุด
+2. เปิด [ตารางเหตุการณ์](http://127.0.0.1:3000/monitor#events) คลิกหมายเลขเหตุการณ์ที่มีป้าย **ML** เพื่อดูค่าเซนเซอร์ทั้งหก ตัวแปรที่มีผลมากที่สุด และค่า TreeSHAP ของ LightGBM เครื่องหมายบวกเพิ่มคะแนนของเสีย เครื่องหมายลบลดคะแนน ค่าเหล่านี้ไม่ยืนยันสาเหตุที่เครื่องขัดข้อง
+3. เปิด [วิเคราะห์ OEE](http://127.0.0.1:3000/analytics) เลือกสายการผลิตแล้วสลับดูความพร้อม ประสิทธิภาพ และคุณภาพ ค่าด้านบนหน้าแรกเป็นค่าเฉลี่ยของสรุปล่าสุดรายเครื่องในขอบเขตที่เลือก
+4. เปิด [จัดการข้อมูล](http://127.0.0.1:3000/operations) เพื่อคำนวณ OEE หลังมีข้อมูลสด และดูบันทึกการทำงาน การคำนวณซ้ำอัปเดตแถวเดิมตามชั่วโมง สายการผลิต และเครื่อง
+
+หากต้องการข้อมูลสด ให้เปิดอีก Terminal แล้วรันคำสั่งนี้ ใช้ Python 3.11 ขึ้นไป ตัวจำลองใช้ไลบรารีมาตรฐานและส่งข้อมูลจากเครื่องที่สุ่มเลือกทุก 2 วินาทีผ่าน FastAPI
 
 ```powershell
-Invoke-RestMethod http://localhost:8000/api/machines/status
-Invoke-RestMethod http://localhost:8000/api/oee/hourly
-Invoke-RestMethod http://localhost:8000/api/kpi/summary
-```
-
-`/api/health` ยืนยันเพียงว่า API ทำงาน ไม่ได้ตรวจการเชื่อมต่อฐานข้อมูล ถ้ายังไม่มีข้อมูล API อาจคืนรายการว่างได้
-
-## 4. เลือกวิธีทดลอง
-
-### ดูข้อมูลย้อนหลังและกราฟอย่างรวดเร็ว
-
-บนเว็บเข้า **จัดการข้อมูล → จำลองประวัติ 8 ชม.** ปุ่มนี้มีอยู่ในระบบเดิมแล้ว สร้างข้อมูลสังเคราะห์ย้อนหลังและเรียก ETL จากนั้นเข้า **วิเคราะห์ OEE** ได้ทันที การกดซ้ำเพิ่มข้อมูลอีกชุดลงฐานเดิม
-
-วิธีนี้ไม่เปิด simulator ต่อเนื่อง และไม่เริ่ม monitor หรือยืนยันว่ามีผลตรวจจับ ML ใหม่
-
-### ดูข้อมูลไหลเข้าและการตรวจจับ
-
-เปิด Terminal สองหน้าต่างจากโฟลเดอร์โปรเจกต์ และ activate venv ทั้งสองหน้าต่าง
-
-Terminal A เปิด monitor **ก่อน** เพราะโค้ดเริ่มอ่านจาก event ล่าสุด แล้วตรวจเฉพาะข้อมูลใหม่:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-python stream_monitor.py
-```
-
-Terminal B เปิดตัวสร้างข้อมูล:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
 python simulator.py
 ```
 
-เข้า **ติดตามเครื่องจักร** บนเว็บเพื่อดูข้อมูลใหม่และเลือกเครื่องจักรเพื่อกรองตาราง ผลตรวจจับและข้อความแจ้งเตือนของ monitor ดูได้ใน Terminal A
+หยุดด้วย Ctrl+C ตัวจำลองรองรับ `--api-url` หรือ `API_URL` เพื่อเปลี่ยนปลายทาง ค่าเริ่มต้นคือ `http://127.0.0.1:8000` ส่วนปุ่มจำลองบนเว็บสร้างประวัติครั้งเดียว
 
-monitor จะพยายามโหลดโมเดลจาก `ml/models/` ตรวจข้อความ `Successfully loaded ML Models` ใน Terminal เพื่อยืนยัน หากไม่พบโมเดลหรือโหลดไม่ได้ ไม่ควรตีความค่าบนการ์ดว่าเป็นผล ML ใหม่ที่ยืนยันแล้ว API เดิมมีค่าเริ่มต้นสุขภาพ 100 และความเสี่ยง 0 เมื่อยังไม่มี score
+## 4. ทางเลือกสำหรับพัฒนาในเครื่อง
 
-## 5. คำนวณ OEE หลังมีข้อมูล
-
-เลือกปุ่มคำนวณ Batch ETL ในหน้า **จัดการข้อมูล** หรือรัน:
+ถ้าใช้ Python และ Vite โดยตรง ให้เปิดเฉพาะ PostgreSQL และหยุดบริการ Compose ที่ใช้พอร์ตเดียวกันก่อน ใช้ Python 3.13 และ Node.js 22.12 ขึ้นไป
 
 ```powershell
-python batch_etl.py
+docker compose up -d --wait postgres
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-ถ้าต้องการคำนวณอัตโนมัติ เปิด Terminal เพิ่มแล้วรัน:
+เปิดอีกสอง Terminal จากโฟลเดอร์หลัก แยก monitor และเว็บออกจากกัน รัน monitor เพียงชุดเดียวต่อฐาน
 
 ```powershell
-python scheduler.py
+.\.venv\Scripts\python.exe stream_monitor.py
 ```
 
-scheduler ปัจจุบันเรียกทันทีหนึ่งรอบและทุก 1 นาที โดยสรุปเป็นข้อมูลรายชั่วโมง ไม่ต้องเปิด scheduler หากใช้ปุ่ม ETL เป็นครั้ง ๆ
-
-## 6. กรณีต้องฝึกโมเดลใหม่ (ทางเลือก)
-
-มีไฟล์โมเดลอยู่ใน `ml/models/` แล้ว ไม่จำเป็นต้องฝึกใหม่เพื่อดู UI หากต้องสร้างชุดข้อมูลและฝึกใหม่ ใช้จากโฟลเดอร์ root:
-
 ```powershell
-python simulator.py --batch-generate 10000
-python -m ml.train_models
-```
-
-คำสั่งนี้เพิ่มข้อมูลและเขียนทับไฟล์โมเดลเดิม หลังฝึกเสร็จให้หยุดแล้วเปิด monitor ใหม่เพื่อโหลดโมเดลรอบใหม่ โมเดลและข้อมูลเป็นงานสาธิต ไม่ใช่ผลยืนยันกับเครื่องจักรจริง
-
-## 7. แก้หน้าเว็บแบบ hot reload
-
-ใช้เมื่อพัฒนา UX ต่อ โดยให้ฐานข้อมูลและ backend ใน Docker ทำงานอยู่ แล้วหยุด frontend container เพื่อคืนพอร์ต 3000:
-
-```powershell
-docker compose stop frontend
 Set-Location frontend
 npm ci
 npm run dev
 ```
 
-เปิด URL ที่ Vite แสดง ปกติเป็น [localhost:3000](http://localhost:3000) โดย Vite proxy `/api` และ WebSocket ไป backend ที่พอร์ต 8000
+Python อ่าน `DB_URI` จาก environment หรือไฟล์ `.env` ก่อน หากไม่มีจึงใช้ `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DB_HOST` และ `DB_PORT` ในเครื่อง ส่วน container ใช้ชื่อบริการ `postgres` ในเครือข่าย Compose
 
-ถ้าต้องการ API แบบ local ด้วย ให้ติดตั้ง dependencies ตามขั้นแรก แล้วรันจาก root ในอีก Terminal ด้วย `python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000` โดยหยุด backend container ก่อนเพื่อไม่ให้ชนพอร์ต
+| งานเสริม | คำสั่งจากโฟลเดอร์หลักเมื่อเปิด venv แล้ว |
+| --- | --- |
+| คำนวณ OEE หนึ่งรอบ | `python batch_etl.py` |
+| คำนวณเมื่อเริ่มงานและทุกนาที | `python scheduler.py` |
+| ดูสรุปใน Terminal | `python run_analysis.py` |
+| เปิด Streamlit รุ่นเดิมที่พอร์ต 8501 | `docker compose --profile legacy up -d --build legacy_dashboard` |
+| ตรวจโค้ดและทดสอบ | `python -m unittest discover -s tests -v` |
+| ตรวจ frontend | `npm --prefix frontend run build` |
 
-## 8. หยุดระบบและปัญหาที่พบบ่อย
+หากไม่มี `TEST_DB_URI` จะรันเฉพาะ unit tests การทดสอบ PostgreSQL ใช้ฐานทดสอบที่สร้าง schema ได้และแยกข้อมูลด้วยชื่อ schema แบบสุ่ม ดูตัวอย่างใน [GitHub Actions](../.github/workflows/ci.yml)
 
-กด `Ctrl+C` ในแต่ละ Terminal ของ monitor, simulator, scheduler หรือ Vite แล้วหยุด containers:
+## 5. ตรวจการฝึกและประเมินโมเดล
+
+โมเดลที่แนบมาเป็นตัวอย่างเดิม ค่า ROC-AUC 1.0 มาจากชุดฝึกเท่านั้น สำหรับการทดลองใหม่ให้เริ่มจากฐานทดสอบว่างที่เปิด API แล้ว
 
 ```powershell
-docker compose stop
+python simulator.py --batch-generate 5000 --seed 42
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/ml/retrain
+docker compose restart monitor
+Invoke-RestMethod http://127.0.0.1:8000/api/ml/metadata | ConvertTo-Json -Depth 4
 ```
 
-ข้อมูลฐานเดิมยังอยู่ใน volume
+หากใช้ Python โดยตรงให้เปิด monitor ใหม่แทนคำสั่ง restart การฝึกใช้ข้อมูลที่มีอยู่ในฐานทั้งหมด เรียงตามเวลาและแบ่งประมาณ 80/20 โดยเก็บข้อมูลเวลาเดียวกันไว้ฝั่งเดียวกัน ตรวจผลช่วงหลังจาก `validation_metrics` พร้อมจำนวนตัวอย่างแต่ละคลาส ถ้าช่วงทดสอบมีเพียงคลาสเดียว ROC-AUC และ average precision จะแสดงเป็น null
 
-| อาการ | สิ่งที่ตรวจ |
+โมเดลใหม่อยู่ใน `ml/models/trained/` และใช้แทนรุ่นที่ฝึกเองก่อนหน้า โดยเก็บไฟล์ตัวอย่างที่มากับ repo ไว้ ผลตรวจย้อนหลังที่คำนวณใหม่ครอบคลุมสูงสุด 20 รอบล่าสุดต่อเครื่อง การประเมินนี้ใช้ข้อมูลจำลองเท่านั้น
+
+## 6. แก้ปัญหาและหยุดระบบ
+
+| อาการ | วิธีตรวจ |
 | --- | --- |
-| หา Docker pipe/engine ไม่เจอ | เปิด Docker Desktop แล้วรอ engine พร้อม |
-| `relation ... does not exist` | รัน SQL ตามขั้น 2 ให้ครบ โดยเฉพาะ Data Mart และ logs |
-| เห็นสตรีมเชื่อมต่อแต่ข้อมูลไม่เพิ่ม | WebSocket ไม่ใช่ simulator; ตรวจ Terminal B และ timestamp ของข้อมูล |
-| ข้อมูลเข้าแต่ไม่มีผลตรวจจับใหม่ | เปิด monitor ก่อนส่งข้อมูล ตรวจการโหลดโมเดลและ errors ใน Terminal A |
-| OEE ยังไม่มีกราฟ | สร้าง telemetry แล้วเรียก ETL หรือใช้ปุ่มสร้างประวัติจำลอง |
-| `ModuleNotFoundError` | ใช้ venv เดียวกับที่ติดตั้ง requirements และรันจาก root |
-| พอร์ต 3000 ชน | เลือก frontend Docker หรือ Vite อย่างใดอย่างหนึ่ง |
+| คำสั่ง Compose แจ้งว่าไม่มีรหัสผ่าน | ตรวจ `.env` ที่โฟลเดอร์หลักและค่าที่ตรงกับ volume เดิม |
+| API ตอบ 503 | ตรวจ `docker compose logs --tail 60 backend postgres` และทำขั้นตอนเตรียมฐานเดิม |
+| เชื่อมต่อ WebSocket แล้วแต่ข้อมูลไม่เพิ่ม | เปิด simulator หรือกดจำลองประวัติ |
+| รอบใหม่ยังไม่มีคะแนน | ดู `docker compose logs --tail 60 monitor` และตรวจว่ามีไฟล์โมเดลครบ |
+| กราฟยังว่าง | ตรวจว่ามีข้อมูลดิบแล้วเรียก ETL จากหน้าจัดการข้อมูล |
 
-ขอบเขตการตรวจครั้งนี้: TypeScript และ frontend production build ผ่าน ส่วน Docker engine ไม่พร้อม และเครื่องมือ browser QA ใช้งานไม่ได้ จึงยังไม่ได้ยืนยัน full-stack runtime, ML inference หรือหน้าตาจริงบนจอ desktop/mobile
+การล้าง telemetry จากเว็บจะล้างผลโมเดลที่เกี่ยวข้องและเริ่มหมายเลขเหตุการณ์ใหม่ทุกสายการผลิต ส่วนตาราง OEE และประวัติงานมีปุ่มแยก ใช้ `docker compose --profile legacy stop` เพื่อหยุดบริการโดยเก็บข้อมูลไว้

@@ -19,9 +19,11 @@
     "crest_factor_est",
     "energy_proxy"
   ],
-  "quality_metrics": {
+  "evaluation": "Legacy simulated data. Training scores only. No held-out result was recorded.",
+  "validation_metrics": null,
+  "training_metrics": {
     "roc_auc": 1.0,
-    "pr_auc": 1.0,
+    "average_precision": 1.0,
     "precision": 0.8788,
     "recall": 1.0,
     "f1": 0.9355,

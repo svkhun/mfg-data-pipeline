@@ -31,6 +31,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   const count = machines.filter(machine => lines.includes(machine.line_id)).length;
   const loadMessage = apiStatus === 'loading' ? (th ? 'กำลังโหลดข้อมูล' : 'Loading data')
     : apiStatus === 'error' ? (th ? 'โหลดข้อมูลไม่ได้' : 'Data unavailable') : undefined;
+  const inspectedCycle = inspectedEvent && machines.flatMap(m => m.recent_history ?? [])
+    .find(h => h.event_id === inspectedEvent.event_id && h.time === inspectedEvent.timestamp);
   const time = latestEvent && new Date(receivedAt ?? latestEvent.timestamp);
   const stats = [
     [th ? 'ประสิทธิผลเครื่องจักร' : 'Equipment effectiveness', kpi ? `${kpi.plant_oee_pct.toFixed(1)}%` : '—', th ? 'OEE รายชั่วโมงล่าสุด' : 'Latest hourly OEE'],
@@ -80,7 +82,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {stats.map(([label, value, note]) => <div key={label}><dt>{label}</dt><dd>{value}</dd><dd className="total-note">{note}</dd></div>)}
       </dl>
       <StartupGuide />
-      {inspectedEvent && <EventDetails event={inspectedEvent} onSelectMachine={onSelectMachine} onClose={() => setInspectedEvent(null)} />}
+      {inspectedEvent && <EventDetails event={inspectedCycle ?? inspectedEvent} onSelectMachine={onSelectMachine} onClose={() => setInspectedEvent(null)} />}
     </div>
   );
 };

@@ -1,40 +1,19 @@
-export interface MachineHistoryItem {
-  event_id: number;
-  status_code: number;
-  status_name: string;
-  category: string;
-  good_units: number;
-  defect_units: number;
-  cycle_time_sec: number;
-  time: string;
-}
-
-export interface MachineHealth {
-  event_id: number;
-  timestamp: string;
-  line_id: string;
-  machine_id: string;
-  status_code: number;
-  status_name: string;
-  category: string;
-  good_units: number;
-  defect_units: number;
-  cycle_time_sec: number;
+export interface MachineHealth extends TelemetryEvent {
   target_cycle_time_sec: number;
-  vibration_rms?: number;
-  vibration_kurtosis?: number;
-  bearing_temp_c?: number;
-  press_force_kn?: number;
-  motor_current_amp?: number;
-  hydraulic_pressure_bar?: number;
-  health_index?: number;
-  defect_probability?: number;
-  risk_level?: string;
-  top_root_cause?: string;
   recent_history?: MachineHistoryItem[];
 }
 
+export interface MachineHistoryItem extends TelemetryEvent {
+  time: string;
+}
+
 export interface TelemetryEvent {
+  health_index?: number | null;
+  defect_probability?: number | null;
+  risk_level?: string | null;
+  top_root_cause?: string | null;
+  root_cause_impact?: number | null;
+  top_feature_value?: number | null;
   event_id: number;
   timestamp: string;
   line_id: string;
@@ -54,6 +33,7 @@ export interface TelemetryEvent {
 }
 
 export interface MachinePredictiveHealth {
+  event_id: number;
   line_id: string;
   machine_id: string;
   health_index: number;

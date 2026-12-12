@@ -7,3 +7,13 @@ frontend/dist
 .git
 .idea
 .vscode
+.env
+.env.*
+**/.env
+**/.env.*
+.postgres_data
+*.log
+interview_prep
+docs
+frontend/src/assets
+ml/models/trained

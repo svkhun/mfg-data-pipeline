@@ -1,31 +1,40 @@
-from typing import Optional, List
-from pydantic import BaseModel
+from typing import Literal, Optional, List
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-class MachineHealth(BaseModel):
-    event_id: int
-    timestamp: str
-    line_id: str
-    machine_id: str
-    status_code: int
-    status_name: str
-    category: str
-    good_units: int
-    defect_units: int
-    cycle_time_sec: float
-    target_cycle_time_sec: float
-    vibration_rms: Optional[float] = 1.25
-    vibration_kurtosis: Optional[float] = 3.00
-    bearing_temp_c: Optional[float] = 45.0
-    press_force_kn: Optional[float] = 120.0
-    motor_current_amp: Optional[float] = 15.0
-    hydraulic_pressure_bar: Optional[float] = 150.0
-    health_index: Optional[float] = 100.0
-    defect_probability: Optional[float] = 0.01
-    risk_level: Optional[str] = "NORMAL"
-    top_root_cause: Optional[str] = "None"
-    recent_history: Optional[List[dict]] = []
 
-class TelemetryEvent(BaseModel):
+class TelemetryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    line_id: Literal["LINE_01", "LINE_02"]
+    machine_id: Literal["CNC_A", "CNC_B", "ROBOT_ARM"]
+    timestamp: AwareDatetime
+    status_code: int = Field(ge=1, le=5, strict=True)
+    good_units: int = Field(ge=0, le=10000, strict=True)
+    defect_units: int = Field(ge=0, le=10000, strict=True)
+    cycle_time_sec: float = Field(ge=0.01, le=9999.99)
+    vibration_rms: float = Field(ge=0, le=99999.999)
+    vibration_kurtosis: float = Field(ge=0, le=99999.999)
+    bearing_temp_c: float = Field(ge=-273.15, le=9999.99)
+    press_force_kn: float = Field(ge=0, le=999999.99)
+    motor_current_amp: float = Field(ge=0, le=9999.99)
+    hydraulic_pressure_bar: float = Field(ge=0, le=9999.99)
+
+    @model_validator(mode="after")
+    def validate_output(self):
+        if self.status_code != 1 and (self.good_units or self.defect_units):
+            raise ValueError("Stopped equipment cannot produce units")
+        return self
+
+
+class EventScore(BaseModel):
+    health_index: Optional[float] = None
+    defect_probability: Optional[float] = None
+    risk_level: Optional[str] = None
+    top_root_cause: Optional[str] = None
+    root_cause_impact: Optional[float] = None
+    top_feature_value: Optional[float] = None
+
+
+class TelemetryEvent(EventScore):
     event_id: int
     timestamp: str
     line_id: str
@@ -43,7 +52,13 @@ class TelemetryEvent(BaseModel):
     motor_current_amp: Optional[float] = None
     hydraulic_pressure_bar: Optional[float] = None
 
+class MachineHealth(TelemetryEvent):
+    target_cycle_time_sec: float
+    recent_history: List[dict] = Field(default_factory=list)
+
+
 class MachinePredictiveHealth(BaseModel):
+    event_id: int
     line_id: str
     machine_id: str
     health_index: float

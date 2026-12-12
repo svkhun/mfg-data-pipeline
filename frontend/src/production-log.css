@@ -163,3 +163,12 @@
   .register-row { grid-template-columns: 84px 1fr 62px; }
   .output-totals > div { padding-inline: 10px; }
 }
+
+.event-dialog .cycle-score { padding: 12px 14px; border-left: 3px solid var(--trace); background: var(--graph-surface); font-size: 14px; }
+.cycle-score h3 { font-size: 16px; font-weight: 600; }
+.cycle-score p { margin-top: 4px; }
+.cycle-score small { display: block; margin-top: 6px; color: var(--plant-muted); font-size: 13px; }
+.event-dialog dl > div { padding-block: 5px; }
+.event-dialog dd { font-variant-numeric: tabular-nums; }
+.event-id-link { color: var(--trace); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.event-id-link.is-flagged { color: #94420b; }

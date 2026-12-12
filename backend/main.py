@@ -1,34 +1,15 @@
-import os
 import asyncio
 import logging
 from contextlib import asynccontextmanager
 from typing import List, Optional
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Body, FastAPI, WebSocket, WebSocketDisconnect, Query, HTTPException
 
-try:
-    from . import database as db
-    from .schemas import (
-        MachineHealth,
-        TelemetryEvent,
-        HourlyOEE,
-        KPISummary,
-        ExecutionLog,
-        ETLResponse,
-        MachinePredictiveHealth
-    )
-except ImportError:
-    import database as db
-    from schemas import (
-        MachineHealth,
-        TelemetryEvent,
-        HourlyOEE,
-        KPISummary,
-        ExecutionLog,
-        ETLResponse,
-        MachinePredictiveHealth
-    )
+from . import database as db
+from .schemas import (
+    MachineHealth, TelemetryEvent, TelemetryInput, HourlyOEE, KPISummary,
+    ExecutionLog, ETLResponse, MachinePredictiveHealth,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -42,6 +23,7 @@ logger = logging.getLogger("mfg_backend")
 class ConnectionManager:
     def __init__(self):
         self.active_connections: List[WebSocket] = []
+        self.feed_revision = 0
 
     async def connect(self, websocket: WebSocket):
         await websocket.accept()
@@ -69,54 +51,46 @@ manager = ConnectionManager()
 async def telemetry_broadcaster():
     logger.info("Starting background telemetry broadcaster...")
     last_event_id = 0
+    last_score_id = 0
+    revision = manager.feed_revision
+    # The initial snapshot already covers rows committed before startup.
     try:
-        last_event_id = db.get_max_event_id()
-    except Exception as e:
-        logger.error(f"Error getting initial max event_id: {e}")
+        last_event_id = await asyncio.to_thread(db.get_max_event_id)
+        last_score_id = await asyncio.to_thread(db.get_max_score_id)
+    except Exception:
+        logger.exception("Could not initialize stream cursors")
 
     while True:
         try:
-            # Check if table was truncated or reset
-            current_max = db.get_max_event_id()
-            if current_max < last_event_id:
-                last_event_id = 0
-
-            # Check for new telemetry events since last_event_id
-            new_events = db.get_new_telemetry_events(after_id=last_event_id, limit=50)
-            if new_events:
-                last_event_id = max(e["event_id"] for e in new_events)
-                logger.info(f"Broadcasting {len(new_events)} new telemetry event(s) to {len(manager.active_connections)} client(s)")
-                
-                # Broadcast new telemetry events
-                await manager.broadcast({
-                    "type": "NEW_TELEMETRY",
-                    "events": new_events
-                })
-
-                # Refresh machine health status & KPI summary
-                try:
-                    machines = db.get_latest_machines()
-                    kpi = db.get_kpi_summary()
-                    ml_health = db.get_predictive_health_summary()
+            current_max = await asyncio.to_thread(db.get_max_event_id)
+            if current_max < last_event_id or revision != manager.feed_revision:
+                last_event_id = last_score_id = 0
+                revision = manager.feed_revision
+            events = await asyncio.to_thread(db.get_new_telemetry_events, last_event_id, 500)
+            score_id = await asyncio.to_thread(db.get_max_score_id)
+            if revision != manager.feed_revision:
+                continue
+            if events:
+                last_event_id = events[-1]["event_id"]
+                await manager.broadcast({"type": "NEW_TELEMETRY", "events": events})
+            if manager.active_connections and (events or score_id != last_score_id):
+                machines = await asyncio.to_thread(db.get_latest_machines)
+                await manager.broadcast({"type": "MACHINES_UPDATE", "machines": machines})
+                if events:
+                    kpi = await asyncio.to_thread(db.get_kpi_summary)
+                    await manager.broadcast({"type": "KPI_UPDATE", "kpi": kpi})
+                if score_id != last_score_id:
+                    # Scores can arrive after the final telemetry packet.
+                    health = await asyncio.to_thread(db.get_predictive_health_summary)
+                    recent = await asyncio.to_thread(db.get_recent_telemetry, 100)
                     await manager.broadcast({
-                        "type": "MACHINES_UPDATE",
-                        "machines": machines
+                        "type": "ML_HEALTH_UPDATE", "health_summary": health, "events": recent,
                     })
-                    await manager.broadcast({
-                        "type": "KPI_UPDATE",
-                        "kpi": kpi
-                    })
-                    await manager.broadcast({
-                        "type": "ML_HEALTH_UPDATE",
-                        "health_summary": ml_health
-                    })
-                except Exception as ex:
-                    logger.error(f"Error updating machines/kpi/ml in broadcast: {ex}")
-
-        except Exception as e:
-            logger.error(f"Error in telemetry broadcaster loop: {e}")
-
+            last_score_id = score_id
+        except Exception:
+            logger.exception("Telemetry broadcast failed")
         await asyncio.sleep(1.0)
+
 
 # ----------------------------------------------------
 # Lifespan Context Manager
@@ -138,24 +112,26 @@ async def lifespan(app: FastAPI):
 # ----------------------------------------------------
 app = FastAPI(
     title="Industrial IoT & OEE Manufacturing API",
-    description="High-performance, real-time manufacturing operational telemetry and OEE serving API",
+    description="Simulated manufacturing telemetry, event scores and hourly OEE",
     version="1.0.0",
     lifespan=lifespan
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+@app.post("/api/telemetry", status_code=201)
+def ingest_telemetry(events: List[TelemetryInput] = Body(min_length=1, max_length=500)):
+    return db.insert_telemetry([event.model_dump() for event in events])
+
 
 # ----------------------------------------------------
 # REST API Endpoints
 # ----------------------------------------------------
 @app.get("/api/health")
 def health():
+    try:
+        db.check_schema()
+    except Exception:
+        logger.exception("Database is not ready")
+        raise HTTPException(status_code=503, detail="Database or schema unavailable")
     return {"status": "ok", "service": "mfg-backend", "version": "1.0.0"}
 
 @app.get("/api/machines/status", response_model=List[MachineHealth])
@@ -164,7 +140,7 @@ def get_machines(line_id: Optional[str] = Query(None)):
         return db.get_latest_machines(line_id=line_id)
     except Exception as e:
         logger.error(f"Database error in get_machines: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.get("/api/telemetry/recent", response_model=List[TelemetryEvent])
 def get_recent(
@@ -175,7 +151,7 @@ def get_recent(
         return db.get_recent_telemetry(limit=limit, line_id=line_id)
     except Exception as e:
         logger.error(f"Database error in get_recent: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.get("/api/oee/hourly", response_model=List[HourlyOEE])
 def get_oee():
@@ -183,7 +159,7 @@ def get_oee():
         return db.get_hourly_oee()
     except Exception as e:
         logger.error(f"Database error in get_oee: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.get("/api/kpi/summary", response_model=KPISummary)
 def get_kpis(line_id: Optional[str] = Query(None)):
@@ -191,7 +167,7 @@ def get_kpis(line_id: Optional[str] = Query(None)):
         return db.get_kpi_summary(line_id=line_id)
     except Exception as e:
         logger.error(f"Database error in get_kpis: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.get("/api/logs", response_model=List[ExecutionLog])
 def get_execution_logs(limit: int = Query(10, ge=1, le=50)):
@@ -199,7 +175,7 @@ def get_execution_logs(limit: int = Query(10, ge=1, le=50)):
         return db.get_logs(limit=limit)
     except Exception as e:
         logger.error(f"Database error in get_execution_logs: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.delete("/api/logs")
 @app.post("/api/logs/reset")
@@ -208,13 +184,14 @@ def reset_execution_logs():
         return db.clear_execution_logs()
     except Exception as e:
         logger.error(f"Database error in reset_execution_logs: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.delete("/api/telemetry")
 @app.post("/api/telemetry/reset")
 async def reset_telemetry():
     try:
         result = db.clear_telemetry_data()
+        manager.feed_revision += 1
         # Broadcast to all connected WebSockets to clear frontend state immediately
         await manager.broadcast({
             "type": "TELEMETRY_CLEARED"
@@ -235,7 +212,7 @@ async def reset_telemetry():
         return result
     except Exception as e:
         logger.error(f"Database error in reset_telemetry: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.delete("/api/oee")
 @app.post("/api/oee/reset")
@@ -256,15 +233,19 @@ async def reset_oee_data():
         return result
     except Exception as e:
         logger.error(f"Database error in reset_oee_data: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.post("/api/system/reset-all")
-def reset_all_data():
+async def reset_all_data():
     try:
-        return db.clear_all_history()
+        result = db.clear_all_history()
+        manager.feed_revision += 1
+        await manager.broadcast({"type": "TELEMETRY_CLEARED"})
+        await manager.broadcast({"type": "OEE_CLEARED"})
+        return result
     except Exception as e:
         logger.error(f"Database error in reset_all_data: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.post("/api/etl/trigger", response_model=ETLResponse)
 def trigger_etl():
@@ -273,15 +254,15 @@ def trigger_etl():
         return result
     except Exception as e:
         logger.error(f"Error executing batch ETL: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.post("/api/demo/seed-history")
-def seed_demo_history(hours: int = Query(8, ge=2, le=24)):
+def seed_demo_history(hours: int = Query(8, ge=2, le=24), seed: Optional[int] = None):
     try:
-        return db.seed_historical_telemetry(hours_back=hours)
+        return db.seed_historical_telemetry(hours_back=hours, seed=seed)
     except Exception as e:
         logger.error(f"Error seeding demo history: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 # ----------------------------------------------------
 # Industrial Data Science & ML Endpoints
@@ -292,23 +273,15 @@ def get_ml_health_summary(line_id: Optional[str] = Query(None)):
         return db.get_predictive_health_summary(line_id=line_id)
     except Exception as e:
         logger.error(f"Database error in get_ml_health_summary: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 @app.get("/api/ml/metadata")
 def get_ml_metadata():
     import json
-    candidates = [
-        os.path.join(os.path.dirname(__file__), "..", "ml", "models", "model_metadata.json"),
-        os.path.join(os.path.dirname(__file__), "ml", "models", "model_metadata.json"),
-        "/ml/models/model_metadata.json"
-    ]
-    for meta_path in candidates:
-        if os.path.exists(meta_path):
-            try:
-                with open(meta_path, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                raise HTTPException(status_code=500, detail=f"Error reading model metadata: {e}")
+    from ml.artifacts import active_models_dir
+    path = active_models_dir() / "model_metadata.json"
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))
     return {"status": "no_models", "message": "ML models have not been trained yet."}
 
 @app.post("/api/ml/retrain")
@@ -318,11 +291,12 @@ def retrain_ml_models():
         success = run_training_pipeline()
         if success:
             return {"status": "success", "message": "Models retrained and serialized successfully."}
-        else:
-            raise HTTPException(status_code=400, detail="Insufficient telemetry data to train models.")
+        raise HTTPException(status_code=400, detail="Training needs at least 100 valid cycles and both quality classes in the training period.")
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error retraining ML models: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Operation failed. Check the API logs.")
 
 # ----------------------------------------------------
 # WebSocket Endpoint

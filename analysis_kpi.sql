@@ -18,16 +18,4 @@ FROM machine_telemetry t
 JOIN downtime_reasons r ON t.status_code = r.status_code
 WHERE t.status_code != 1
 GROUP BY t.line_id, t.machine_id, r.status_name, r.category
-ORDER BY total_lost_time_seconds DESC
-
-/* 
-๋How to run this script:
-    docker compose up -d 
-    .\.venv\Scripts\python simulator.py
-    Get-Content analysis_kpi.sql | docker exec -i mfg_postgres psql -U mfg_user -d manufacturing_db
-
-็How to stop the containers:
-    .\.venv\Scripts\python simulator.py --stop
-    docker compose stop
-    docker compose down
-*/
+ORDER BY total_lost_time_seconds DESC;

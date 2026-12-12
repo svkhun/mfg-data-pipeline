@@ -88,8 +88,8 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
 
     filtered.forEach((d) => {
       const timeStr = d.hour_bucket.replace('T', ' ').slice(5, 16);
-      if (!bucketsMap[timeStr]) {
-        bucketsMap[timeStr] = {
+      if (!bucketsMap[d.hour_bucket]) {
+        bucketsMap[d.hour_bucket] = {
           time: timeStr,
           rawHour: d.hour_bucket,
           totalMetric: 0,
@@ -101,11 +101,11 @@ export const OeeTrendChart: React.FC<OeeTrendChartProps> = ({
       seriesSet.add(key);
 
       const val = d[activeMetric];
-      bucketsMap[timeStr][key] = val;
-      bucketsMap[timeStr].totalMetric += val;
-      bucketsMap[timeStr].count += 1;
+      bucketsMap[d.hour_bucket][key] = val;
+      bucketsMap[d.hour_bucket].totalMetric += val;
+      bucketsMap[d.hour_bucket].count += 1;
 
-      bucketsMap[timeStr][`${key}_raw`] = d;
+      bucketsMap[d.hour_bucket][`${key}_raw`] = d;
     });
 
     const avgLabel = t.analytics.lineAverage;
